@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Deep Bedrock Architect</title>
+  <script type="importmap">
+  {"imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+  }}
+  </script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(13, 21, 31, 0.86);
+      --bg-panel-solid: #0f1926;
+      --border-subtle: rgba(120, 185, 225, 0.28);
+      --border-bright: rgba(74, 222, 180, 0.72);
+      --text-main: #edf5fc;
+      --text-muted: #9eb7ce;
+      --accent-teal: #34d399;
+      --accent-cyan: #38bdf8;
+      --accent-copper: #e58e52;
+      --accent-clay: #d9a45b;
+      --accent-amber: #fbbf24;
+      --accent-red: #f87171;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0b131e;
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      z-index: 10;
+    }
+
+    .interactive { pointer-events: auto; }
+    .hidden { display: none !important; }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 42%, rgba(12, 23, 36, 0.42) 0%, rgba(7, 13, 21, 0.84) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(12, 20, 31, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-teal);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: #f4f9ff;
+      text-shadow: 0 3px 14px rgba(56, 189, 248, 0.35);
+      margin-bottom: 10px;
+    }
+
+    .title-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #c5d8ea;
+      margin-bottom: 18px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .pillar-chip {
+      background: rgba(24, 39, 56, 0.85);
+      border: 1px solid rgba(120, 185, 225, 0.22);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #dcebf8;
+    }
+
+    .pillar-chip span {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 28px;
+      min-height: 46px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #06141b;
+      background: linear-gradient(135deg, #34d399 0%, #38bdf8 100%);
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(52, 211, 153, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 13px;
+      min-height: 40px;
+      background: rgba(16, 28, 42, 0.88);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .btn-secondary:hover { border-color: var(--accent-cyan); background: rgba(24, 42, 62, 0.95); }
+    .btn-secondary.active { border-color: var(--accent-teal); color: var(--accent-teal); }
+
+    /* Top Telemetry Strip */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 8px 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .site-badge {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 170px;
+    }
+
+    .site-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-cyan);
+    }
+
+    .site-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f3f9ff;
+    }
+
+    .site-tabs {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .site-tab {
+      border: 1px solid rgba(120, 185, 225, 0.25);
+      background: rgba(24, 38, 54, 0.7);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .site-tab.active {
+      border-color: var(--accent-teal);
+      background: rgba(52, 211, 153, 0.18);
+      color: var(--accent-teal);
+    }
+
+    .site-tab.certified::after { content: ' ✓'; color: var(--accent-teal); }
+
+    /* Telemetry Gauges */
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .gauge-item {
+      display: flex;
+      flex-direction: column;
+      min-width: 104px;
+      gap: 3px;
+    }
+
+    .gauge-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .gauge-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .gauge-track {
+      height: 6px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.15s linear, background-color 0.2s ease;
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Middle Hint / Mentor Banner */
+    #bottom-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+    }
+
+    #mentor-bar {
+      max-width: 760px;
+      width: 100%;
+      background: rgba(11, 22, 34, 0.92);
+      border: 1.5px solid rgba(52, 211, 153, 0.55);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .mentor-avatar {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1d4e68, #34d399);
+      border: 2px solid #7be9c4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #06141b;
+    }
+
+    .mentor-body { flex: 1; min-width: 0; }
+    .mentor-name {
+      font-size: 11px;
+      font-family: 'SpaceMono', monospace;
+      color: var(--accent-teal);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .mentor-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: #eef6ff;
+    }
+
+    /* Bottom Engineering Dock */
+    #engineering-dock {
+      max-width: 980px;
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .barrier-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(112px, 1fr));
+      gap: 8px;
+      flex: 1;
+    }
+
+    .barrier-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(20, 34, 49, 0.88);
+      border: 1.5px solid rgba(120, 185, 225, 0.25);
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      min-height: 68px;
+      transition: border-color 0.14s ease, transform 0.1s ease, background 0.14s ease;
+    }
+
+    .barrier-card:hover { border-color: var(--accent-cyan); }
+    .barrier-card.selected {
+      border-color: var(--accent-amber);
+      background: rgba(35, 53, 74, 0.95);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+    }
+    .barrier-card.installed {
+      border-color: var(--accent-teal);
+      background: rgba(16, 48, 44, 0.85);
+    }
+
+    .barrier-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .barrier-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .barrier-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+      flex: 1;
+    }
+
+    .barrier-status {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .barrier-card.installed .barrier-status { color: var(--accent-teal); }
+
+    .grade-row {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .grade-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(9, 17, 26, 0.65);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .grade-pill.active {
+      border-color: var(--accent-amber);
+      color: #0b131e;
+      background: var(--accent-amber);
+    }
+
+    .dock-controls {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 170px;
+    }
+
+    .budget-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .budget-row strong { color: var(--accent-amber); }
+
+    .dock-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    #btn-run-sim {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 14px;
+      min-height: 44px;
+    }
+
+    /* Simulation Controls Strip (replaces dock while running) */
+    #sim-controls {
+      max-width: 780px;
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .sim-phase-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+    }
+
+    .sim-phase-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+    }
+
+    .sim-phase-desc {
+      font-size: 14px;
+      color: #f0f8ff;
+    }
+
+    /* Modals (Concept Card, Isotope Timeline, Certification Result) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(6, 12, 20, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+      max-width: 580px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--bg-panel-solid);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent-teal);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #f4faff;
+      margin-bottom: 10px;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cfe0f0;
+      margin-bottom: 14px;
+    }
+
+    .fact-box {
+      background: rgba(24, 42, 62, 0.75);
+      border-left: 3px solid var(--accent-amber);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e9f2fa;
+      margin-bottom: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Isotope Timeline Specific */
+    .timeline-steps {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 12px 0 14px;
+    }
+
+    .timeline-step-btn {
+      border: 1px solid rgba(120, 185, 225, 0.28);
+      background: rgba(20, 35, 52, 0.85);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .timeline-step-btn.active {
+      border-color: var(--accent-teal);
+      background: rgba(52, 211, 153, 0.2);
+      color: var(--accent-teal);
+    }
+
+    .iso-bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .iso-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .iso-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .iso-track {
+      height: 10px;
+      background: rgba(255,255,255,0.09);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .iso-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+
+    /* Glossary List */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .glossary-item {
+      background: rgba(20, 34, 49, 0.82);
+      border: 1px solid rgba(120, 185, 225, 0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item h4 {
+      font-size: 15px;
+      color: var(--accent-teal);
+      margin-bottom: 4px;
+    }
+
+    .glossary-item p {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #d2e2f2;
+    }
+
+    /* Responsive adjustments for editor-pane & mobile landscape */
+    @media (max-width: 900px) {
+      #engineering-dock { flex-direction: column; padding: 8px; gap: 8px; }
+      .dock-controls { flex-direction: row; align-items: center; min-width: 0; }
+      .barrier-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .barrier-card { min-height: 58px; padding: 6px 8px; }
+      .barrier-title { font-size: 12px; }
+      .gauge-item { min-width: 84px; }
+      .title-pillars { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-height: 460px) {
+      #ui-root { padding: 6px 10px; }
+      .hud-plate { padding: 5px 8px; }
+      #mentor-bar { padding: 6px 10px; }
+      .mentor-avatar { width: 32px; height: 32px; font-size: 12px; }
+      .mentor-text { font-size: 12px; }
+      .barrier-card { min-height: 50px; padding: 5px 7px; }
+      .title-card { padding: 16px 20px; }
+      .title-pillars { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Title Screen over Live 3D Cutaway -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">100,000-Year Multi-Barrier Engineering</div>
+      <h1 class="title-heading">DEEP BEDROCK ARCHITECT</h1>
+      <p class="title-subtitle">
+        Design billion-year-stable granite repositories 450 meters underground. Lock vitrified nuclear fuel inside copper and swelling bentonite clay, then test your vault against 100,000 years of groundwater and earthquakes.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-chip">1. Glass<span>Locks Isotopes</span></div>
+        <div class="pillar-chip">2. Copper<span>Stops Corrosion</span></div>
+        <div class="pillar-chip">3. Bentonite<span>Absorbs Quakes</span></div>
+        <div class="pillar-chip">4. Granite<span>Billion-Yr Rock</span></div>
+      </div>
+      <button id="btn-start" class="btn-primary" data-gate="loading" disabled>Initializing Bedrock...</button>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-root" class="hidden">
+    <!-- Top Telemetry Strip -->
+    <div id="top-hud">
+      <div class="hud-group">
+        <div class="hud-plate site-badge interactive">
+          <span class="site-label" id="hud-site-depth">DEPTH 450M · GRANITE</span>
+          <span class="site-name" id="hud-site-name">Site 01: Stable Crystalline Granite</span>
+          <div class="site-tabs" id="site-tabs"></div>
+        </div>
+
+        <div class="hud-plate telemetry-bar">
+          <div class="gauge-item">
+            <div class="gauge-head"><span>Elapsed</span><span class="gauge-val" id="val-years">0 yrs</span></div>
+            <div class="gauge-track"><div class="gauge-fill" id="bar-years" style="width:0%;background:#38bdf8;"></div></div>
+          </div>
+          <div class="gauge-item">
+            <div class="gauge-head"><span>Radiation</span><span class="gauge-val" id="val-rad">100%</span></div>
+            <div class="gauge-track"><div class="gauge-fill" id="bar-rad" style="width:100%;background:#fbbf24;"></div></div>
+          </div>
+          <div class="gauge-item">
+            <div class="gauge-head"><span>Integrity</span><span class="gauge-val" id="val-integrity">100%</span></div>
+            <div class="gauge-track"><div class="gauge-fill" id="bar-integrity" style="width:100%;background:#34d399;"></div></div>
+          </div>
+          <div class="gauge-item">
+            <div class="gauge-head"><span>Stress</span><span class="gauge-val" id="val-stress">0 MPa</span></div>
+            <div class="gauge-track"><div class="gauge-fill" id="bar-stress" style="width:0%;background:#38bdf8;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions interactive">
+        <button id="btn-camera" class="btn-secondary" title="Switch Camera View">View: Cutaway</button>
+        <button id="btn-isotopes" class="btn-secondary" title="Open Isotope Decay Timeline">Isotopes</button>
+        <button id="btn-glossary" class="btn-secondary" title="Engineering Terms">Glossary</button>
+        <button id="btn-mute" class="btn-secondary" title="Toggle Audio">Audio: On</button>
+      </div>
+    </div>
+
+    <!-- Bottom Mentor + Engineering Dock -->
+    <div id="bottom-stack">
+      <div id="mentor-bar" class="interactive">
+        <div class="mentor-avatar">LL</div>
+        <div class="mentor-body">
+          <div class="mentor-name">Dr. Linnea Lindholm · Chief Geological Engineer</div>
+          <div class="mentor-text" id="mentor-text">Welcome underground! Let's build our first 100,000-year repository vault step by step.</div>
+        </div>
+        <button id="btn-mentor-hide" class="btn-secondary" style="padding:4px 9px;min-height:32px;font-size:12px;">Hide</button>
+      </div>
+
+      <div id="engineering-dock" class="interactive">
+        <div class="barrier-grid" id="barrier-grid"></div>
+        <div class="dock-controls">
+          <div class="budget-row">
+            <span>Vault Budget</span>
+            <strong id="val-budget">4 / 6 pts</strong>
+          </div>
+          <div class="dock-btn-row">
+            <button id="btn-clear-vault" class="btn-secondary" style="flex:0 0 auto;">Reset</button>
+            <button id="btn-run-sim" class="btn-primary">Run 100,000-Yr Test</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sim-controls" class="interactive hidden">
+        <div class="sim-phase-info">
+          <span class="sim-phase-label" id="sim-phase-label">100,000-YEAR STRESS SIMULATION</span>
+          <span class="sim-phase-desc" id="sim-phase-desc">Monitoring groundwater sealing and tectonic shear...</span>
+        </div>
+        <button id="btn-sim-pause" class="btn-secondary">Pause</button>
+        <button id="btn-sim-stop" class="btn-secondary">Revise Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Pop-Up Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-eyebrow" id="concept-eyebrow">Engineering Concept</div>
+      <h2 class="modal-title" id="concept-title">Vitrification</h2>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="fact-box" id="concept-fact"></div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="btn-primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Isotope Breakdown Timeline Modal -->
+  <div id="isotope-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-eyebrow">Step-by-Step Radioactive Decay</div>
+      <h2 class="modal-title">Isotope Breakdown Timeline</h2>
+      <p class="modal-body" id="iso-summary">
+        Radioactive atoms naturally turn into stable, non-radioactive atoms over time. Tap any milestone below to see how fast short-lived vs. long-lived isotopes fade!
+      </p>
+      <div class="timeline-steps" id="iso-steps"></div>
+      <div class="iso-bar-group">
+        <div class="iso-row">
+          <div class="iso-row-head">
+            <span><strong>Short-Lived</strong> (Cesium-137 &amp; Strontium-90 · 30-yr half-life)</span>
+            <span id="iso-short-val">100%</span>
+          </div>
+          <div class="iso-track"><div class="iso-fill" id="iso-short-bar" style="width:100%;background:#fbbf24;"></div></div>
+        </div>
+        <div class="iso-row">
+          <div class="iso-row-head">
+            <span><strong>Long-Lived</strong> (Plutonium-239 · 24,100-yr half-life)</span>
+            <span id="iso-long-val">100%</span>
+          </div>
+          <div class="iso-track"><div class="iso-fill" id="iso-long-bar" style="width:100%;background:#38bdf8;"></div></div>
+        </div>
+        <div class="iso-row">
+          <div class="iso-row-head">
+            <span><strong>Total Hazard vs. Natural Uranium Ore</strong></span>
+            <span id="iso-total-val">1,000x</span>
+          </div>
+          <div class="iso-track"><div class="iso-fill" id="iso-total-bar" style="width:100%;background:#34d399;"></div></div>
+        </div>
+      </div>
+      <div class="fact-box" id="iso-detail"></div>
+      <div class="modal-footer">
+        <button id="btn-iso-close" class="btn-primary">Back to Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-eyebrow">K-12 Engineering Reference</div>
+      <h2 class="modal-title">Repository Glossary</h2>
+      <div class="glossary-list" id="glossary-list"></div>
+      <div class="modal-footer">
+        <button id="btn-glossary-close" class="btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Certification / Failure Result Modal -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-eyebrow" id="result-eyebrow">Simulation Complete</div>
+      <h2 class="modal-title" id="result-title">Vault Certified for 100,000 Years!</h2>
+      <p class="modal-body" id="result-body"></p>
+      <div class="fact-box" id="result-diagnostic"></div>
+      <div class="modal-footer">
+        <button id="btn-result-isotopes" class="btn-secondary">View Isotope Timeline</button>
+        <button id="btn-result-revise" class="btn-secondary">Revise Vault</button>
+        <button id="btn-result-next" class="btn-primary">Next Site</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

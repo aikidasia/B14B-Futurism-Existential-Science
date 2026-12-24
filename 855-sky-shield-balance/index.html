@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Sky Shield Balance — Climate Governance Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-glass: rgba(9, 20, 38, 0.84);
+      --bg-glass-strong: rgba(8, 17, 33, 0.94);
+      --border-soft: rgba(125, 211, 252, 0.26);
+      --text-main: #f0f9ff;
+      --text-muted: #bae6fd;
+      --emerald: #34d399;
+      --cyan: #38bdf8;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --font-display: 'Chakra Petch', system-ui, sans-serif;
+      --font-body: 'Varela Round', system-ui, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #061124;
+      color: var(--text-main);
+      font-family: var(--font-body);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* ---------- TOP HUD ---------- */
+    .hud-top {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 8px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 104px;
+    }
+
+    .timeline-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .year-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .year-value {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .year-bar {
+      width: 100%;
+      height: 5px;
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .year-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .lab-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: rgba(15, 33, 60, 0.9);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 13px;
+      padding: 7px 11px;
+      min-height: 36px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .lab-btn:hover:not(:disabled) {
+      background: rgba(30, 58, 95, 0.95);
+      border-color: var(--cyan);
+    }
+
+    .lab-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .lab-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .lab-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    }
+
+    .lab-btn.icon-btn {
+      padding: 6px 9px;
+      min-width: 36px;
+      text-align: center;
+    }
+
+    /* 4 Live Telemetry Gauges */
+    .gauges-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(84px, 1fr));
+      gap: 7px;
+      flex: 0 1 auto;
+    }
+
+    .gauge-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: rgba(15, 31, 56, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      min-width: 84px;
+    }
+
+    .gauge-pill[data-status="ok"] {
+      border-color: rgba(52, 211, 153, 0.48);
+    }
+    .gauge-pill[data-status="warn"] {
+      border-color: rgba(251, 191, 36, 0.75);
+      background: rgba(66, 42, 10, 0.55);
+    }
+    .gauge-pill[data-status="danger"] {
+      border-color: rgba(251, 113, 133, 0.9);
+      background: rgba(76, 15, 29, 0.72);
+    }
+
+    .gauge-label {
+      font-family: var(--font-display);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .gauge-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: #ffffff;
+      margin-top: 1px;
+    }
+
+    .gauge-pill[data-status="ok"] .gauge-value { color: #a7f3d0; }
+    .gauge-pill[data-status="warn"] .gauge-value { color: #fde68a; }
+    .gauge-pill[data-status="danger"] .gauge-value { color: #fecdd3; }
+
+    /* ---------- SHOCK ALERT BANNER ---------- */
+    .shock-banner {
+      pointer-events: none;
+      align-self: center;
+      margin-top: 6px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(185, 28, 28, 0.92);
+      border: 1px solid #fca5a5;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(220, 38, 38, 0.5);
+      animation: pulseShock 0.9s infinite alternate;
+    }
+
+    @keyframes pulseShock {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    /* ---------- BOTTOM BALANCE SCALE DOCK ---------- */
+    .dock-bottom {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: rgba(13, 27, 49, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .control-panel.emissions {
+      border-color: rgba(52, 211, 153, 0.38);
+    }
+
+    .control-panel.aerosol {
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .control-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .control-panel.emissions .control-title { color: #6ee7b7; }
+    .control-panel.aerosol .control-title { color: #7dd3fc; }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: #fff;
+    }
+
+    .control-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.25;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .nudge-btn {
+      appearance: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(20, 42, 74, 0.92);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .nudge-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .nudge-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.3);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    #slider-emissions::-webkit-slider-thumb {
+      border-color: var(--emerald);
+    }
+
+    .lock-note {
+      font-size: 11px;
+      color: #fda4af;
+      font-family: var(--font-display);
+    }
+
+    /* Balance Scale Fulcrum SVG Center */
+    .fulcrum-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 126px;
+    }
+
+    .fulcrum-svg {
+      width: 132px;
+      height: 62px;
+      overflow: visible;
+    }
+
+    .scale-status {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 31, 56, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+
+    .scale-status[data-tone="ok"] { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.6); }
+    .scale-status[data-tone="cyan"] { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.6); }
+    .scale-status[data-tone="warn"] { color: #fde68a; border-color: rgba(251, 191, 36, 0.7); }
+    .scale-status[data-tone="danger"] { color: #fecdd3; border-color: rgba(251, 113, 133, 0.85); background: rgba(127, 29, 29, 0.75); }
+
+    .tutorial-highlight {
+      border-color: #fde047 !important;
+      box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.35), 0 8px 28px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(6, 17, 36, 0.35), rgba(4, 11, 24, 0.74));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      width: min(520px, 94vw);
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(125, 211, 252, 0.4);
+      border-radius: 20px;
+      padding: 26px 26px 24px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      background: rgba(14, 165, 233, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .title-heading {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.06;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 3px 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .title-desc {
+      margin: 12px auto 18px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #dbeafe;
+      max-width: 420px;
+    }
+
+    .title-best {
+      display: inline-block;
+      margin-bottom: 16px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #a7f3d0;
+    }
+
+    .start-cta {
+      width: min(260px, 100%);
+      padding: 14px 24px;
+      font-size: 18px;
+      border-radius: 12px;
+      min-height: 50px;
+    }
+
+    /* ---------- TUTORIAL CARD ---------- */
+    .tutorial-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .tutorial-card {
+      pointer-events: auto;
+      width: min(440px, 92vw);
+      background: var(--bg-glass-strong);
+      border: 1.5px solid rgba(253, 224, 71, 0.65);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .tutorial-badge {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: #fde047;
+      margin-bottom: 6px;
+    }
+
+    .tutorial-title {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 21px;
+      color: #ffffff;
+    }
+
+    .tutorial-body {
+      margin: 0 0 16px;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .tutorial-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* ---------- CONCEPT POP-UP & OUTCOME MODALS ---------- */
+    .dialog-card {
+      width: min(500px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-glass-strong);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+    }
+
+    .dialog-card[data-accent="cyan"] { border-color: rgba(56, 189, 248, 0.72); }
+    .dialog-card[data-accent="amber"] { border-color: rgba(251, 191, 36, 0.78); }
+    .dialog-card[data-accent="rose"] { border-color: rgba(251, 113, 133, 0.85); }
+    .dialog-card[data-accent="emerald"] { border-color: rgba(52, 211, 153, 0.8); }
+
+    .dialog-badge {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+      color: var(--cyan);
+    }
+
+    .dialog-card[data-accent="amber"] .dialog-badge { color: var(--amber); }
+    .dialog-card[data-accent="rose"] .dialog-badge { color: var(--rose); }
+    .dialog-card[data-accent="emerald"] .dialog-badge { color: var(--emerald); }
+
+    .dialog-title {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: 24px;
+      color: #ffffff;
+    }
+
+    .dialog-p {
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      line-height: 1.52;
+      color: #e2e8f0;
+    }
+
+    .callout-box {
+      padding: 10px 13px;
+      border-radius: 11px;
+      background: rgba(15, 34, 62, 0.85);
+      border-left: 3px solid var(--cyan);
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #f1f5f9;
+    }
+
+    .callout-box.tip {
+      border-left-color: var(--emerald);
+      background: rgba(10, 42, 42, 0.65);
+    }
+
+    .callout-box strong {
+      font-family: var(--font-display);
+      color: #ffffff;
+      margin-right: 4px;
+    }
+
+    .dialog-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+
+    /* Outcome Summary */
+    .outcome-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(15, 31, 56, 0.85);
+      margin: 12px 0;
+    }
+
+    .score-circle {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .score-circle small {
+      font-family: var(--font-display);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .score-circle strong {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .outcome-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 14px;
+      flex: 1;
+    }
+
+    .outcome-stat {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .outcome-stat strong {
+      font-family: var(--font-mono);
+      color: #fff;
+    }
+
+    .takeaways-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: #e2e8f0;
+      font-size: 14px;
+      line-height: 1.48;
+    }
+
+    .takeaways-list li {
+      margin-bottom: 6px;
+    }
+
+    /* Glossary */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 8px;
+    }
+
+    .glossary-item {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(15, 32, 58, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .glossary-term {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: #7dd3fc;
+      margin-bottom: 3px;
+    }
+
+    .glossary-def {
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #e2e8f0;
+    }
+
+    /* ---------- RESPONSIVE MOBILE & COMPACT ---------- */
+    @media (max-width: 960px) {
+      .hud-top {
+        padding: 6px 9px;
+        gap: 6px;
+      }
+      .timeline-box {
+        min-width: 78px;
+      }
+      .year-value {
+        font-size: 16px;
+      }
+      .lab-btn {
+        font-size: 12px;
+        padding: 5px 8px;
+        min-height: 32px;
+      }
+      .lab-btn.icon-btn {
+        min-width: 32px;
+        padding: 5px 7px;
+      }
+      .gauges-grid {
+        grid-template-columns: repeat(4, minmax(68px, 1fr));
+        gap: 5px;
+      }
+      .gauge-pill {
+        min-width: 0;
+        padding: 4px 6px;
+      }
+      .gauge-label {
+        font-size: 9px;
+      }
+      .gauge-value {
+        font-size: 13px;
+      }
+      .dock-bottom {
+        gap: 8px;
+        padding: 7px 10px;
+      }
+      .fulcrum-center {
+        min-width: 98px;
+      }
+      .fulcrum-svg {
+        width: 96px;
+        height: 44px;
+      }
+    }
+
+    @media (max-height: 480px) {
+      .ui-layer {
+        padding: 5px 10px;
+      }
+      .control-panel {
+        padding: 5px 9px;
+        gap: 3px;
+      }
+      .control-sub {
+        display: none;
+      }
+      .nudge-btn {
+        width: 30px;
+        height: 30px;
+        font-size: 16px;
+      }
+      .fulcrum-svg {
+        width: 84px;
+        height: 36px;
+      }
+      .tutorial-card {
+        width: min(420px, 88vw);
+        padding: 11px 15px;
+      }
+      .tutorial-badge {
+        margin-bottom: 3px;
+      }
+      .tutorial-title {
+        font-size: 17px;
+        margin-bottom: 5px;
+      }
+      .tutorial-body {
+        font-size: 13px;
+        line-height: 1.38;
+        margin-bottom: 10px;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .hud-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 7px 10px;
+      }
+      .hud-left {
+        justify-content: space-between;
+      }
+      .gauges-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+      }
+      .dock-bottom {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+      .fulcrum-center {
+        grid-column: 1 / -1;
+        order: -1;
+        flex-direction: row;
+        gap: 10px;
+        min-width: 0;
+      }
+      .fulcrum-svg {
+        width: 96px;
+        height: 40px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .gauges-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .dock-bottom {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 7px 9px;
+      }
+      .fulcrum-svg {
+        width: 88px;
+        height: 36px;
+      }
+      .control-panel {
+        padding: 6px 9px;
+      }
+      .control-title {
+        font-size: 13px;
+      }
+      .control-sub {
+        display: none;
+      }
+      .nudge-btn {
+        width: 36px;
+        height: 36px;
+      }
+      .lab-btn {
+        font-size: 12px;
+        padding: 6px 8px;
+        min-height: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div class="ui-layer">
+    <!-- TOP BAR HUD -->
+    <header id="hud-top" class="hud-top" hidden>
+      <div class="hud-left">
+        <div class="timeline-box">
+          <div class="timeline-row">
+            <span class="year-label">YEAR</span>
+            <span id="year-text" class="year-value">2025</span>
+          </div>
+          <div class="year-bar">
+            <div id="year-bar-fill" class="year-bar-fill"></div>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button id="btn-play-pause" class="lab-btn primary" type="button">⏸ Pause</button>
+          <button id="btn-speed" class="lab-btn" type="button" title="Toggle speed">1×</button>
+          <button id="btn-step" class="lab-btn" type="button" title="Jump forward 5 years">+5 Yr</button>
+          <button id="btn-glossary" class="lab-btn icon-btn" type="button" title="Lab Glossary">?</button>
+          <button id="btn-mute" class="lab-btn icon-btn" type="button" title="Toggle Audio">SFX</button>
+          <button id="btn-reset" class="lab-btn icon-btn" type="button" title="Reset Lab">↺</button>
+        </div>
+      </div>
+
+      <div class="gauges-grid">
+        <div id="gauge-temp" class="gauge-pill" data-status="ok">
+          <span class="gauge-label">Global Temp</span>
+          <span id="val-temp" class="gauge-value">+1.25°C</span>
+        </div>
+        <div id="gauge-ph" class="gauge-pill" data-status="ok">
+          <span class="gauge-label">Ocean pH</span>
+          <span id="val-ph" class="gauge-value">8.06</span>
+        </div>
+        <div id="gauge-monsoon" class="gauge-pill" data-status="ok">
+          <span class="gauge-label">Monsoon</span>
+          <span id="val-monsoon" class="gauge-value">94%</span>
+        </div>
+        <div id="gauge-funding" class="gauge-pill" data-status="ok">
+          <span class="gauge-label">Funding</span>
+          <span id="val-funding" class="gauge-value">86%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- TERMINATION SHOCK LIVE ALERT -->
+    <div id="shock-banner" class="shock-banner" hidden>
+      ⚠ TERMINATION SHOCK — RAPID WARMING SPIKE!
+    </div>
+
+    <!-- BOTTOM INTERACTIVE BALANCE SCALE DOCK -->
+    <section id="dock-bottom" class="dock-bottom" hidden>
+      <!-- LEFT: EMISSIONS CUTS -->
+      <div class="control-panel emissions">
+        <div class="control-head">
+          <span class="control-title">🌱 Emissions Cuts</span>
+          <span id="val-emissions" class="control-val">15%</span>
+        </div>
+        <div class="control-sub">Clean energy · Lowers CO₂ &amp; protects ocean pH</div>
+        <div class="slider-row">
+          <button id="btn-emissions-minus" class="nudge-btn" type="button" aria-label="Decrease emissions cuts">−</button>
+          <input id="slider-emissions" type="range" min="0" max="100" step="1" value="15" aria-label="Emissions Cuts">
+          <button id="btn-emissions-plus" class="nudge-btn" type="button" aria-label="Increase emissions cuts">+</button>
+        </div>
+      </div>
+
+      <!-- CENTER: VISUAL BALANCE SCALE FULCRUM -->
+      <div class="fulcrum-center" aria-hidden="true">
+        <svg class="fulcrum-svg" viewBox="0 0 140 66">
+          <!-- Fulcrum Base -->
+          <polygon points="70,30 56,58 84,58" fill="#1e3a5f" stroke="#7dd3fc" stroke-width="2" />
+          <rect x="44" y="58" width="52" height="5" rx="2.5" fill="#38bdf8" opacity="0.7" />
+          <!-- Rotating Balance Beam -->
+          <g id="scale-beam-group" transform="rotate(-3 70 28)">
+            <line x1="16" y1="28" x2="124" y2="28" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" />
+            <!-- Left Pan (Emissions Cuts) -->
+            <line x1="22" y1="28" x2="22" y2="42" stroke="#6ee7b7" stroke-width="2" />
+            <path d="M8,42 Q22,52 36,42 Z" fill="#10b981" stroke="#a7f3d0" stroke-width="1.5" />
+            <!-- Right Pan (Aerosol Shield) -->
+            <line x1="118" y1="28" x2="118" y2="42" stroke="#7dd3fc" stroke-width="2" />
+            <path d="M104,42 Q118,52 132,42 Z" fill="#0ea5e9" stroke="#bae6fd" stroke-width="1.5" />
+            <!-- Pivot Pin -->
+            <circle cx="70" cy="28" r="5" fill="#f8fafc" stroke="#38bdf8" stroke-width="2" />
+          </g>
+        </svg>
+        <div id="scale-status-text" class="scale-status" data-tone="neutral">BALANCING</div>
+      </div>
+
+      <!-- RIGHT: STRATOSPHERIC AEROSOL SHIELD -->
+      <div class="control-panel aerosol">
+        <div class="control-head">
+          <span class="control-title">✈ Aerosol Shield</span>
+          <span id="val-aerosol" class="control-val">0%</span>
+        </div>
+        <div class="control-sub">Fast solar cooling · Shifts monsoons &amp; costs funding</div>
+        <div class="slider-row">
+          <button id="btn-aerosol-minus" class="nudge-btn" type="button" aria-label="Decrease aerosol shield">−</button>
+          <input id="slider-aerosol" type="range" min="0" max="100" step="1" value="0" aria-label="Stratospheric Aerosol Shield">
+          <button id="btn-aerosol-plus" class="nudge-btn" type="button" aria-label="Increase aerosol shield">+</button>
+        </div>
+        <div id="aerosol-lock-note" class="lock-note" hidden>Funding collapsed — fleet grounded until support recovers!</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TITLE SCREEN OVERLAY -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="title-card">
+      <div class="title-kicker">CLIMATE GOVERNANCE LAB · 2025–2100</div>
+      <h1 class="title-heading">SKY SHIELD BALANCE</h1>
+      <p class="title-desc">
+        Weigh long-term <strong>Emissions Cuts</strong> against a temporary <strong>Stratospheric Aerosol Shield</strong>.
+        Guide Earth to a Safe Landing without triggering Ocean Acidification, Monsoon Shifts, or Termination Shock.
+      </p>
+      <div id="title-best-badge" class="title-best" hidden></div>
+      <div>
+        <button id="start-lab-btn" class="lab-btn primary start-cta" type="button" disabled>Loading Lab...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE TUTORIAL OVERLAY -->
+  <div id="tutorial-overlay" class="tutorial-overlay" hidden>
+    <div class="tutorial-card">
+      <div id="tutorial-badge" class="tutorial-badge">LAB BRIEFING · STEP 1 OF 4</div>
+      <h2 id="tutorial-title" class="tutorial-title">Explore the Sky Layers</h2>
+      <p id="tutorial-body" class="tutorial-body"></p>
+      <div class="tutorial-actions">
+        <button id="tutorial-skip-btn" class="lab-btn" type="button">Skip</button>
+        <button id="tutorial-next-btn" class="lab-btn primary" type="button">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT EXPLANATION POP-UP MODAL -->
+  <div id="concept-overlay" class="modal-backdrop" hidden>
+    <div id="concept-card" class="dialog-card" data-accent="cyan">
+      <div id="concept-badge" class="dialog-badge">NEW CONCEPT</div>
+      <h2 id="concept-title" class="dialog-title">Concept Title</h2>
+      <p id="concept-summary" class="dialog-p"></p>
+      <div class="callout-box"><strong>Key Science:</strong> <span id="concept-fact"></span></div>
+      <div class="callout-box tip"><strong>Lab Tip:</strong> <span id="concept-tip"></span></div>
+      <div class="dialog-footer">
+        <button id="concept-got-it-btn" class="lab-btn primary" type="button">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY MODAL -->
+  <div id="glossary-overlay" class="modal-backdrop" hidden>
+    <div class="dialog-card" data-accent="cyan">
+      <div class="dialog-badge">K–12 FIELD GUIDE</div>
+      <h2 class="dialog-title">Climate Lab Glossary</h2>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="dialog-footer">
+        <button id="glossary-close-btn" class="lab-btn primary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIO OUTCOME SUMMARY MODAL -->
+  <div id="outcome-overlay" class="modal-backdrop" hidden>
+    <div id="outcome-card" class="dialog-card" data-accent="emerald">
+      <div id="outcome-badge" class="dialog-badge">MISSION COMPLETE</div>
+      <h2 id="outcome-title" class="dialog-title">Safe Landing!</h2>
+      <p id="outcome-headline" class="dialog-p"></p>
+      <div class="outcome-score-row">
+        <div class="score-circle">
+          <small>RATING</small>
+          <strong id="outcome-score">95</strong>
+        </div>
+        <div id="outcome-stats" class="outcome-stats"></div>
+      </div>
+      <ul id="outcome-takeaways" class="takeaways-list"></ul>
+      <div class="dialog-footer">
+        <button id="outcome-retry-btn" class="lab-btn primary" type="button">Try Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

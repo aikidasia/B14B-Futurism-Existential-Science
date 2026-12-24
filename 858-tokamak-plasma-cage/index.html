@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Tokamak Plasma Cage — Nuclear Fusion Simulation</title>
+  <style>
+    @font-face {
+      font-family: 'Audiowide';
+      src: url('assets/fonts/Audiowide-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050814;
+      --panel-bg: rgba(9, 14, 30, 0.86);
+      --panel-border: rgba(56, 232, 255, 0.34);
+      --cyan: #38e8ff;
+      --magenta: #ff3ec8;
+      --orange: #ff6b2b;
+      --red: #ff3355;
+      --teal: #2effb5;
+      --gold: #ffd452;
+      --text-main: #eef7ff;
+      --text-dim: #9bb4d4;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Telemetry Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 12px rgba(56, 232, 255, 0.08);
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      min-width: 78px;
+      padding: 2px 6px;
+      border-right: 1px solid rgba(155, 180, 212, 0.16);
+    }
+
+    .stat-pill:last-child {
+      border-right: none;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+      line-height: 1.25;
+      text-shadow: 0 0 8px rgba(56, 232, 255, 0.45);
+    }
+
+    .stat-value.warn { color: var(--orange); text-shadow: 0 0 10px rgba(255, 107, 43, 0.6); }
+    .stat-value.danger { color: var(--red); text-shadow: 0 0 10px rgba(255, 51, 85, 0.7); }
+    .stat-value.good { color: var(--teal); text-shadow: 0 0 10px rgba(46, 255, 181, 0.55); }
+    .stat-value.ignition { color: var(--magenta); text-shadow: 0 0 12px rgba(255, 62, 200, 0.75); }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(20, 34, 66, 0.94);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Status / Alert Banner */
+    #status-banner {
+      align-self: center;
+      margin-top: 4px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(12, 18, 38, 0.88);
+      border: 1px solid rgba(255, 62, 200, 0.55);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      text-align: center;
+      box-shadow: 0 0 18px rgba(255, 62, 200, 0.25);
+      max-width: 92vw;
+    }
+
+    #status-banner.alert {
+      border-color: var(--orange);
+      background: rgba(58, 16, 12, 0.92);
+      color: #ffd9c2;
+      box-shadow: 0 0 20px rgba(255, 107, 43, 0.5);
+    }
+
+    #status-banner.ignition {
+      border-color: var(--teal);
+      background: rgba(8, 42, 36, 0.92);
+      color: #c8ffea;
+      box-shadow: 0 0 22px rgba(46, 255, 181, 0.45);
+    }
+
+    /* Tutorial Banner */
+    #tutorial-card {
+      align-self: center;
+      width: min(560px, 94vw);
+      background: rgba(10, 16, 36, 0.94);
+      border: 2px solid var(--cyan);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7), 0 0 24px rgba(56, 232, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .tutorial-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tutorial-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      background: rgba(56, 232, 255, 0.14);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .tutorial-title {
+      font-family: 'Audiowide', sans-serif;
+      font-size: 16px;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .tutorial-body {
+      font-size: 14px;
+      line-height: 1.4;
+      color: #d6e8ff;
+      margin: 0;
+    }
+
+    .tutorial-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .tutorial-hint {
+      font-size: 13px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Bottom Control Console */
+    #control-console {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-width: 1120px;
+      align-self: center;
+    }
+
+    .console-deck {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: stretch;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6), inset 0 0 18px rgba(255, 62, 200, 0.06);
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(150px, 1fr));
+      gap: 12px;
+      align-items: center;
+    }
+
+    .sliders-grid.has-dt {
+      grid-template-columns: repeat(4, minmax(135px, 1fr));
+    }
+
+    .dial-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(16, 24, 48, 0.7);
+      border: 1px solid rgba(155, 180, 212, 0.16);
+    }
+
+    .dial-group.highlight {
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(255, 212, 82, 0.35);
+    }
+
+    .dial-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .dial-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .dial-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .slider-track-wrap {
+      position: relative;
+      height: 30px;
+      display: flex;
+      align-items: center;
+    }
+
+    .target-marker {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      width: 14%;
+      transform: translateX(-50%);
+      border-radius: 6px;
+      background: rgba(46, 255, 181, 0.24);
+      border: 1px solid rgba(46, 255, 181, 0.72);
+      pointer-events: none;
+      transition: left 0.12s linear;
+    }
+
+    input[type='range'].tokamak-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(155, 180, 212, 0.25);
+      outline: none;
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+    }
+
+    input[type='range'].tokamak-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(56, 232, 255, 0.8);
+      cursor: pointer;
+    }
+
+    input[type='range'].tokamak-slider.magenta::-webkit-slider-thumb {
+      background: var(--magenta);
+      box-shadow: 0 0 10px rgba(255, 62, 200, 0.8);
+    }
+
+    input[type='range'].tokamak-slider.orange::-webkit-slider-thumb {
+      background: var(--orange);
+      box-shadow: 0 0 10px rgba(255, 107, 43, 0.85);
+    }
+
+    input[type='range'].tokamak-slider.gold::-webkit-slider-thumb {
+      background: var(--gold);
+      box-shadow: 0 0 10px rgba(255, 212, 82, 0.85);
+    }
+
+    .dial-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .actions-col {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      min-height: 48px;
+      min-width: 112px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--teal);
+      background: rgba(12, 42, 42, 0.88);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.1s, box-shadow 0.15s, opacity 0.15s;
+    }
+
+    .action-btn span.btn-sub {
+      font-size: 11px;
+      font-family: 'SpaceMono', monospace;
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      box-shadow: 0 0 14px rgba(46, 255, 181, 0.45);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .action-btn.quench {
+      border-color: var(--red);
+      background: rgba(58, 12, 24, 0.9);
+    }
+
+    .action-btn.quench span.btn-sub {
+      color: #ff8fa3;
+    }
+
+    .action-btn.quench:hover:not(:disabled) {
+      box-shadow: 0 0 16px rgba(255, 51, 85, 0.55);
+    }
+
+    .action-btn.divertor {
+      border-color: var(--gold);
+      background: rgba(48, 36, 10, 0.9);
+    }
+
+    .action-btn.divertor span.btn-sub {
+      color: var(--gold);
+    }
+
+    /* Lawson Meter Bar */
+    #lawson-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(9, 16, 36, 0.86);
+      border: 1px solid rgba(255, 62, 200, 0.36);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .lawson-meter-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(155, 180, 212, 0.2);
+      overflow: hidden;
+    }
+
+    .lawson-meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--teal));
+      transition: width 0.15s ease;
+    }
+
+    /* Fullscreen Overlays (Title, Concept Modal, Game Over, Lab Notes) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(8, 12, 28, 0.52) 0%, rgba(4, 7, 18, 0.88) 100%);
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: rgba(9, 14, 30, 0.95);
+      border: 2px solid var(--cyan);
+      border-radius: 18px;
+      padding: 24px 26px;
+      box-shadow: 0 16px 60px rgba(0, 0, 0, 0.82), 0 0 36px rgba(56, 232, 255, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-card.title-card {
+      text-align: center;
+      border-color: var(--magenta);
+      box-shadow: 0 16px 60px rgba(0, 0, 0, 0.8), 0 0 42px rgba(255, 62, 200, 0.3);
+      background: rgba(8, 12, 28, 0.84);
+      backdrop-filter: blur(8px);
+    }
+
+    .game-title {
+      font-family: 'Audiowide', sans-serif;
+      font-size: clamp(26px, 4.8vw, 42px);
+      line-height: 1.12;
+      margin: 0;
+      background: linear-gradient(90deg, var(--cyan), #ffffff 48%, var(--magenta));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 14px rgba(255, 62, 200, 0.45));
+    }
+
+    .title-sub {
+      font-size: 16px;
+      line-height: 1.45;
+      color: #d3e6ff;
+      margin: 0;
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .title-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(56, 232, 255, 0.14);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      color: var(--cyan);
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .primary-btn {
+      min-height: 48px;
+      padding: 12px 26px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--cyan), var(--magenta));
+      color: #060914;
+      font-family: 'Audiowide', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(255, 62, 200, 0.45);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .primary-btn:hover { filter: brightness(1.1); }
+    .primary-btn:active { transform: scale(0.97); }
+
+    .secondary-btn {
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1.5px solid var(--panel-border);
+      background: rgba(18, 28, 54, 0.9);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--cyan);
+    }
+
+    .modal-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--magenta);
+    }
+
+    .modal-heading {
+      font-family: 'Audiowide', sans-serif;
+      font-size: 21px;
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    .modal-text {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #dbeaff;
+      margin: 0;
+    }
+
+    .science-box {
+      background: rgba(56, 232, 255, 0.1);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #bceeff;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .summary-item {
+      background: rgba(18, 28, 54, 0.78);
+      border: 1px solid rgba(155, 180, 212, 0.22);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .note-entry {
+      background: rgba(16, 24, 48, 0.8);
+      border: 1px solid rgba(56, 232, 255, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .note-entry h4 {
+      margin: 0 0 4px 0;
+      font-size: 15px;
+      color: var(--cyan);
+    }
+
+    .note-entry p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #d4e6ff;
+    }
+
+    /* Responsive adjustments for smaller / phone screens */
+    @media (max-width: 860px) {
+      .console-deck {
+        grid-template-columns: 1fr;
+        padding: 8px 10px;
+        gap: 8px;
+      }
+      .sliders-grid, .sliders-grid.has-dt {
+        grid-template-columns: repeat(2, minmax(120px, 1fr));
+        gap: 8px;
+      }
+      .actions-col {
+        justify-content: stretch;
+      }
+      .action-btn {
+        flex: 1;
+        min-width: 96px;
+        min-height: 44px;
+        padding: 6px 8px;
+      }
+      .stat-pill {
+        min-width: 64px;
+        padding: 1px 4px;
+      }
+      .stat-value {
+        font-size: 14px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      /* Compact landscape phone layout */
+      #ui-root {
+        padding: 6px 10px;
+      }
+      .telemetry-strip {
+        padding: 4px 8px;
+        gap: 4px;
+      }
+      .stat-label { font-size: 10px; }
+      .stat-value { font-size: 13px; }
+      .console-deck {
+        grid-template-columns: 1fr auto;
+        padding: 6px 8px;
+      }
+      .sliders-grid {
+        grid-template-columns: repeat(3, minmax(110px, 1fr));
+        gap: 6px;
+      }
+      .dial-group { padding: 4px 6px; gap: 2px; }
+      .dial-sub { display: none; }
+      .slider-track-wrap { height: 24px; }
+      #tutorial-card { padding: 8px 12px; gap: 4px; }
+      .tutorial-body { font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="ui-root">
+    <div id="top-stack" style="display:flex;flex-direction:column;gap:6px;width:100%;">
+      <!-- Top HUD -->
+      <div id="top-hud" class="hidden">
+        <div class="telemetry-strip interactive" aria-label="Reactor Telemetry">
+          <div class="stat-pill">
+            <span class="stat-label">Plasma Temp</span>
+            <span class="stat-value" id="hud-temp">45 M°C</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Stability</span>
+            <span class="stat-value good" id="hud-stab">92%</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Q-Factor</span>
+            <span class="stat-value" id="hud-q">0.12</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Tungsten Wall</span>
+            <span class="stat-value good" id="hud-wall">100%</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Energy</span>
+            <span class="stat-value" id="hud-energy">80 MJ</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Clean Power</span>
+            <span class="stat-value" id="hud-score">0 MWh</span>
+          </div>
+        </div>
+
+        <div class="top-actions interactive">
+          <button id="btn-notes" class="icon-btn" type="button" title="Lab Notes &amp; Glossary">Lab Notes</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">Sound: ON</button>
+        </div>
+      </div>
+
+      <div id="status-banner" class="hidden">Plasma Confined — Raise Heaters to Reach Q &gt; 1</div>
+    </div>
+
+    <!-- Bottom area: tutorial + control console -->
+    <div id="control-console" class="hidden">
+      <div id="tutorial-card" class="interactive hidden">
+        <div class="tutorial-head">
+          <span class="tutorial-badge" id="tut-step-badge">Tutorial 1 / 4</span>
+          <button id="btn-tut-skip" class="secondary-btn" style="min-height:32px;padding:4px 10px;font-size:12px;" type="button">Skip Guide</button>
+        </div>
+        <h3 class="tutorial-title" id="tut-title">Welcome to the Tokamak!</h3>
+        <p class="tutorial-body" id="tut-body"></p>
+        <div class="tutorial-foot">
+          <span class="tutorial-hint" id="tut-hint"></span>
+          <button id="btn-tut-next" class="primary-btn" style="min-height:38px;padding:6px 16px;font-size:13px;" type="button">Next</button>
+        </div>
+      </div>
+
+      <div id="lawson-bar" class="interactive hidden">
+        <span style="font-weight:700;color:var(--magenta);white-space:nowrap;">Lawson Triple Product (n·T·τ):</span>
+        <div class="lawson-meter-track">
+          <div class="lawson-meter-fill" id="lawson-fill"></div>
+        </div>
+        <span id="lawson-val" style="font-family:'SpaceMono',monospace;font-weight:700;color:var(--cyan);white-space:nowrap;">0.00 / 3.00</span>
+      </div>
+
+      <div class="console-deck interactive">
+        <div class="sliders-grid" id="sliders-grid">
+          <!-- Toroidal Coils -->
+          <div class="dial-group" id="group-toroidal">
+            <div class="dial-header">
+              <span class="dial-name">Toroidal Coils</span>
+              <span class="dial-val" id="val-toroidal">55%</span>
+            </div>
+            <div class="slider-track-wrap">
+              <div class="target-marker" id="target-toroidal" style="left:55%;"></div>
+              <input id="slider-toroidal" class="tokamak-slider" type="range" min="10" max="100" value="55" step="1" aria-label="Toroidal Magnet Coils">
+            </div>
+            <div class="dial-sub"><span>Pinch In</span><span>Hold Ring</span></div>
+          </div>
+
+          <!-- Poloidal Coils -->
+          <div class="dial-group" id="group-poloidal">
+            <div class="dial-header">
+              <span class="dial-name">Poloidal Coils</span>
+              <span class="dial-val" id="val-poloidal">50%</span>
+            </div>
+            <div class="slider-track-wrap">
+              <div class="target-marker" id="target-poloidal" style="left:50%;"></div>
+              <input id="slider-poloidal" class="tokamak-slider magenta" type="range" min="10" max="100" value="50" step="1" aria-label="Poloidal Magnet Coils">
+            </div>
+            <div class="dial-sub"><span>Twist Field</span><span>Stop Wobble</span></div>
+          </div>
+
+          <!-- Neutral-Beam Heaters -->
+          <div class="dial-group" id="group-heater">
+            <div class="dial-header">
+              <span class="dial-name">Neutral-Beam Heater</span>
+              <span class="dial-val" id="val-heater">30%</span>
+            </div>
+            <div class="slider-track-wrap">
+              <input id="slider-heater" class="tokamak-slider orange" type="range" min="0" max="100" value="30" step="1" aria-label="Neutral-Beam Heater">
+            </div>
+            <div class="dial-sub"><span>Cool</span><span>150M °C Target</span></div>
+          </div>
+
+          <!-- D-T Fuel Ratio (Unlocked) -->
+          <div class="dial-group hidden" id="group-dt">
+            <div class="dial-header">
+              <span class="dial-name">D–T Fuel Ratio</span>
+              <span class="dial-val" id="val-dt">50 / 50</span>
+            </div>
+            <div class="slider-track-wrap">
+              <div class="target-marker" style="left:50%;"></div>
+              <input id="slider-dt" class="tokamak-slider gold" type="range" min="15" max="85" value="50" step="1" aria-label="Deuterium-Tritium Fuel Ratio">
+            </div>
+            <div class="dial-sub"><span>More D</span><span>50/50 Best</span><span>More T</span></div>
+          </div>
+        </div>
+
+        <div class="actions-col">
+          <button id="btn-boron" class="action-btn" type="button">
+            <span>Boronize Walls</span>
+            <span class="btn-sub" id="sub-boron">35 MJ • Repair</span>
+          </button>
+          <button id="btn-divertor" class="action-btn divertor hidden" type="button">
+            <span>Divertor Purge</span>
+            <span class="btn-sub" id="sub-divertor">Ash: 0%</span>
+          </button>
+          <button id="btn-quench" class="action-btn quench" type="button">
+            <span>Magnetic Quench</span>
+            <span class="btn-sub" id="sub-quench">Safe Dump</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="modal-card title-card">
+      <div class="modal-kicker">K–12 Nuclear Fusion Lab Simulation</div>
+      <h1 class="game-title">TOKAMAK PLASMA CAGE</h1>
+      <p class="title-sub">
+        Bottle a 150-million-degree star inside a magnetic donut! Tune superconducting coils and neutral-beam heaters to fuse Deuterium and Tritium past <strong>Q &gt; 1 Ignition</strong> without scorching the tungsten walls.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Superconducting Magnets</span>
+        <span class="title-pill">D–T Fusion &amp; Helium Ash</span>
+        <span class="title-pill">Real-World Tools</span>
+      </div>
+      <div id="title-best-record" class="stat-label" style="color:var(--gold);font-size:13px;"></div>
+      <div class="btn-row">
+        <button id="btn-start-game" class="primary-btn" type="button">Start Lab &amp; Tutorial</button>
+        <button id="btn-start-free" class="secondary-btn" type="button">Free Run (Skip Guide)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Modal -->
+  <div id="concept-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" id="concept-kicker">New Fusion Concept</div>
+      <h2 class="modal-heading" id="concept-title">Concept Title</h2>
+      <p class="modal-text" id="concept-body"></p>
+      <div class="science-box" id="concept-science"></div>
+      <div class="btn-row">
+        <button id="btn-concept-close" class="primary-btn" type="button">Got It — Resume Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lab Notes / Glossary Modal -->
+  <div id="notes-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Physicist's Field Guide</div>
+      <h2 class="modal-heading">Fusion Lab Notes</h2>
+      <div class="notes-list" id="notes-list"></div>
+      <div class="btn-row">
+        <button id="btn-notes-close" class="primary-btn" type="button">Back to Reactor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Shutdown Modal -->
+  <div id="gameover-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card" style="border-color: var(--orange);">
+      <div class="modal-kicker" style="color: var(--orange);">Reactor Offline — Confinement Lost</div>
+      <h2 class="modal-heading" id="go-title">Tungsten Wall Breach</h2>
+      <p class="modal-text" id="go-reason"></p>
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="stat-label">Clean Power Generated</div>
+          <div class="stat-value good" id="go-score">0 MWh</div>
+        </div>
+        <div class="summary-item">
+          <div class="stat-label">Peak Q-Factor</div>
+          <div class="stat-value ignition" id="go-peak-q">0.00</div>
+        </div>
+        <div class="summary-item">
+          <div class="stat-label">Time at Ignition (Q &gt; 1)</div>
+          <div class="stat-value" id="go-ign-time">0.0 s</div>
+        </div>
+        <div class="summary-item">
+          <div class="stat-label">Tools Unlocked</div>
+          <div class="stat-value" id="go-tools">0 / 3</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-restart" class="primary-btn" type="button">Restart Tokamak</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

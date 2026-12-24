@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Feed &amp; Rewild — Food Footprint &amp; Protein Efficiency Farm</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container" aria-label="Feed and Rewild game world"></div>
+
+  <!-- Title Overlay over live animated mosaic world -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="title-card">
+      <div class="title-badge">K–12 Climate &amp; Food Systems Sim</div>
+      <h1 class="game-title">Feed &amp; Rewild</h1>
+      <p class="title-subtitle">
+        Feed a growing world of <strong>10 billion people</strong> by choosing smarter protein sources—and return spare farmland back to <strong>Wild Forest</strong>.
+      </p>
+      <div class="title-fact-pill">
+        <span class="pill-dot"></span>
+        <span>100g of beef protein uses <strong>20–50× more land</strong> than legumes!</span>
+      </div>
+      <button id="btn-start-game" class="btn-primary btn-large" disabled>
+        Loading World...
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Gameplay HUD Overlay -->
+  <div id="hud-root" class="hud-hidden">
+    <!-- Top Stats Bar -->
+    <header id="top-bar" class="hud-panel">
+      <div class="stat-group">
+        <div class="stat-card" id="stat-pop">
+          <div class="stat-label-row">
+            <span class="stat-label">Population</span>
+            <span class="stat-value" id="val-pop">7.50B</span>
+          </div>
+          <div class="mini-bar"><div class="mini-bar-fill pop-fill" id="bar-pop" style="width: 0%"></div></div>
+          <div class="stat-sub" id="sub-pop">Goal: 10.00B</div>
+        </div>
+
+        <div class="stat-card" id="stat-protein">
+          <div class="stat-label-row">
+            <span class="stat-label">Protein Balance</span>
+            <span class="stat-value" id="val-protein">101%</span>
+          </div>
+          <div class="mini-bar"><div class="mini-bar-fill protein-fill" id="bar-protein" style="width: 100%"></div></div>
+          <div class="stat-sub" id="sub-protein">Balanced</div>
+        </div>
+
+        <div class="stat-card" id="stat-forest">
+          <div class="stat-label-row">
+            <span class="stat-label">Wild Forest</span>
+            <span class="stat-value" id="val-forest">17%</span>
+          </div>
+          <div class="mini-bar"><div class="mini-bar-fill forest-fill" id="bar-forest" style="width: 17%"></div></div>
+          <div class="stat-sub" id="sub-forest">Next Bonus: 25%</div>
+        </div>
+
+        <div class="stat-card" id="stat-score">
+          <div class="stat-label-row">
+            <span class="stat-label">Sustainability</span>
+            <span class="stat-value" id="val-score">240</span>
+          </div>
+          <div class="stat-sub" id="sub-credits">Eco-Credits: <strong>120</strong></div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-footprint" class="btn-icon" title="Land-Footprint Comparison Bars" aria-label="Toggle Footprint Bars">
+          <span class="btn-icon-label">Footprint</span>
+        </button>
+        <button id="btn-pause" class="btn-icon" title="Pause or Resume (Space)" aria-label="Pause or Resume">
+          <span id="label-pause">Pause</span>
+        </button>
+        <button id="btn-glossary" class="btn-icon" title="Science Guide &amp; Terms" aria-label="Science Guide">
+          <span>Guide</span>
+        </button>
+        <button id="btn-mute" class="btn-icon" title="Mute or Unmute Audio" aria-label="Toggle Audio">
+          <span id="label-mute">Sound</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Event / Warning Banner (dedicated non-overlapping track) -->
+    <div id="event-banner-slot">
+      <div id="famine-banner" class="alert-banner banner-danger hidden">
+        <span class="banner-tag">FAMINE PENALTY</span>
+        <span class="banner-text" id="famine-text">Protein supply is below demand! Population growth has slowed.</span>
+        <button id="btn-famine-why" class="btn-chip">Why?</button>
+      </div>
+      <div id="shift-banner" class="alert-banner banner-shift hidden">
+        <span class="banner-tag">MARKET SHIFT</span>
+        <span class="banner-text" id="shift-text">Consumers are shifting toward plant-rich proteins!</span>
+        <button id="btn-shift-why" class="btn-chip">Details</button>
+      </div>
+    </div>
+
+    <!-- Collapsible / Docked Land-Footprint Bars Panel -->
+    <aside id="footprint-panel" class="hud-panel footprint-dock">
+      <div class="panel-header">
+        <h2 class="panel-title">Land-Footprint Bars</h2>
+        <button id="btn-close-footprint" class="btn-close-sm" aria-label="Close Footprint Panel">×</button>
+      </div>
+      <p class="panel-caption">Footprint per <strong>100g of protein</strong> (lower is better for Earth):</p>
+
+      <div id="footprint-bars-list" class="footprint-list"></div>
+
+      <div class="panel-divider"></div>
+      <div class="panel-subtitle">Your Map Breakdown (24 Plots)</div>
+      <div id="map-breakdown-bar" class="stacked-bar"></div>
+      <div id="map-breakdown-legend" class="breakdown-legend"></div>
+
+      <div class="panel-divider"></div>
+      <div class="panel-subtitle">Global Rewilding Bonuses</div>
+      <div id="milestone-list" class="milestone-list"></div>
+    </aside>
+
+    <!-- Interactive Tutorial Guide Card -->
+    <div id="tutorial-card" class="hud-panel tutorial-card hidden">
+      <div class="tutorial-top">
+        <span class="tutorial-step-badge" id="tut-step-badge">Step 1 of 5</span>
+        <button id="btn-skip-tutorial" class="btn-text-link">Skip Tutorial</button>
+      </div>
+      <h3 class="tutorial-title" id="tut-title">Welcome, Food-Systems Planner!</h3>
+      <p class="tutorial-body" id="tut-body"></p>
+      <div class="tutorial-footer">
+        <span class="tutorial-hint" id="tut-hint"></span>
+        <button id="btn-tut-next" class="btn-primary btn-sm">Next</button>
+      </div>
+    </div>
+
+    <!-- Bottom Land Allocation Palette -->
+    <footer id="bottom-dock" class="hud-panel">
+      <div id="tool-palette" class="tool-palette" role="toolbar" aria-label="Land allocation tools"></div>
+      <div id="tool-info-strip" class="tool-info-strip">
+        <span id="selected-tool-summary">Select a land type, then tap any plot on the map.</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Educational Pop-up Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+    <div class="modal-card">
+      <div class="modal-badge" id="concept-badge">New System Discovered</div>
+      <h2 class="modal-title" id="concept-title">Title</h2>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="science-box">
+        <div class="science-box-label">Real-World Science</div>
+        <p id="concept-science"></p>
+      </div>
+      <div class="term-box">
+        <span class="term-label" id="concept-term-name">Key Term</span>
+        <span class="term-def" id="concept-term-def"></span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="btn-primary">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Science Guide / Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+    <div class="modal-card modal-wide">
+      <div class="panel-header">
+        <h2 class="modal-title" id="glossary-title">Food Systems &amp; Rewilding Guide</h2>
+        <button id="btn-glossary-close" class="btn-close-sm" aria-label="Close Guide">×</button>
+      </div>
+      <p class="modal-intro">Plain-language definitions of the climate and farming concepts in <strong>Feed &amp; Rewild</strong>:</p>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-glossary-done" class="btn-primary">Back to Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / 10 Billion Summary Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card">
+      <div class="modal-badge badge-victory">10 Billion Fed!</div>
+      <h2 class="modal-title" id="victory-title">Planet Rebalanced!</h2>
+      <p class="modal-body" id="victory-summary"></p>
+      <div class="victory-stats" id="victory-stats"></div>
+      <div class="modal-actions">
+        <button id="btn-continue-sandbox" class="btn-secondary">Keep Optimizing</button>
+        <button id="btn-play-again" class="btn-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

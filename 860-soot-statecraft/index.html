@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Soot &amp; Statecraft — Atmospheric &amp; Diplomacy Crisis Model</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root" aria-label="Global Crisis Map"></div>
+
+  <div id="ui-root">
+    <!-- Top Telemetry Bar (hidden on title screen) -->
+    <header id="top-bar" class="hud-plate hidden" role="banner">
+      <div class="top-brand">
+        <span class="brand-dot" id="status-dot"></span>
+        <div class="brand-text">
+          <span class="brand-title">SOOT &amp; STATECRAFT</span>
+          <span class="brand-sub" id="phase-label">BRIEFING</span>
+        </div>
+      </div>
+
+      <div class="top-metrics">
+        <div class="metric-chip" title="Current diplomatic tension level">
+          <span class="metric-label">TENSION</span>
+          <span class="metric-value" id="hud-tension">28%</span>
+        </div>
+        <div class="metric-chip" title="Projected global grain harvest under modeled soot">
+          <span class="metric-label">HARVEST</span>
+          <span class="metric-value" id="hud-harvest">100%</span>
+        </div>
+        <div class="metric-chip" title="Global stability and deterrence score">
+          <span class="metric-label">STABILITY</span>
+          <span class="metric-value" id="hud-score">100</span>
+        </div>
+        <div class="metric-chip hide-xs" title="Treaties ratified">
+          <span class="metric-label">TREATIES</span>
+          <span class="metric-value" id="hud-treaties">0/3</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-glossary" class="btn-icon" type="button" aria-label="Open Glossary">Glossary</button>
+        <button id="btn-mute" class="btn-icon" type="button" aria-label="Toggle Audio">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- Guided Tutorial / Active Alert Banner -->
+    <div id="banner-slot" class="hidden">
+      <div id="tutorial-banner" class="hud-plate tutorial-card hidden" role="region" aria-label="Guided Tutorial">
+        <div class="tutorial-header">
+          <span class="badge-accent" id="tutorial-step-badge">TUTORIAL 1/4</span>
+          <span class="tutorial-title" id="tutorial-title">False-Alarm Walkthrough</span>
+          <button id="btn-skip-tutorial" class="btn-link" type="button">Skip Guide</button>
+        </div>
+        <p class="tutorial-body" id="tutorial-body"></p>
+        <div class="tutorial-footer" id="tutorial-footer">
+          <span class="tutorial-hint" id="tutorial-hint"></span>
+          <button id="btn-tutorial-next" class="btn-primary hidden" type="button">Continue</button>
+        </div>
+      </div>
+
+      <div id="telemetry-alert" class="hud-plate telemetry-banner hidden" role="alert">
+        <div class="telemetry-info">
+          <span class="badge-warn">TELEMETRY GAP</span>
+          <span id="telemetry-msg">Satellite feed interrupted! Tap the 3 amber sensor rings on the map to cross-check readings.</span>
+        </div>
+        <div class="telemetry-controls">
+          <span class="mono-stat" id="telemetry-progress">0/3 VERIFIED</span>
+          <button id="btn-quick-calibrate" class="btn-warn" type="button">Calibrate Node</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Workspace Columns (Desktop left & right panels, Mobile tabbed drawer) -->
+    <main id="hud-workspace" class="hidden">
+      <!-- Left Panel: Atmospheric & Climate Model -->
+      <aside id="panel-climate" class="hud-plate side-panel" aria-label="Atmospheric and Climate Model">
+        <div class="panel-header">
+          <h2>ATMOSPHERIC MODEL</h2>
+          <span class="badge-subtle" id="soot-mode-badge">EXPLORER</span>
+        </div>
+
+        <div class="control-block">
+          <div class="slider-label-row">
+            <label for="soot-slider">Stratospheric Soot</label>
+            <span class="mono-readout" id="soot-value">0 Tg</span>
+          </div>
+          <input id="soot-slider" type="range" min="0" max="150" step="1" value="0" aria-label="Stratospheric Soot Injection in Teragrams">
+          <div class="slider-scale">
+            <span>0 Tg (Clear)</span>
+            <span>15 Tg (Regional)</span>
+            <span>150 Tg (Global)</span>
+          </div>
+        </div>
+
+        <div class="readout-grid">
+          <div class="readout-box">
+            <span class="readout-label">SUNLIGHT LOSS</span>
+            <span class="readout-val" id="val-sunlight">0%</span>
+          </div>
+          <div class="readout-box">
+            <span class="readout-label">SURFACE COOLING</span>
+            <span class="readout-val" id="val-cooling">0.0°C</span>
+          </div>
+          <div class="readout-box readout-wide">
+            <span class="readout-label">GLOBAL CROP-YIELD FORECAST</span>
+            <div class="bar-track">
+              <div class="bar-fill" id="bar-crop" style="width: 100%"></div>
+            </div>
+            <div class="readout-subrow">
+              <span class="readout-val" id="val-crop">100%</span>
+              <span class="readout-status" id="val-severity">Normal Climate</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div class="chart-header">
+            <span>10-YEAR SOOT &amp; HARVEST PROJECTION</span>
+            <button class="btn-micro" id="btn-explain-soot" type="button">Why Years?</button>
+          </div>
+          <svg id="projection-chart" viewBox="0 0 280 105" preserveAspectRatio="none" aria-label="10-Year Atmospheric Projection Graph"></svg>
+          <div class="chart-legend">
+            <span><i class="dot-soot"></i> Stratospheric Soot</span>
+            <span><i class="dot-crop"></i> Global Grain Yield</span>
+          </div>
+        </div>
+
+        <div class="scenario-risk-note" id="scenario-risk-note">
+          Current Arsenal Risk: <strong id="val-risk-soot">45 Tg</strong> if deterrence fails.
+        </div>
+      </aside>
+
+      <!-- Right Panel: Diplomatic & Deterrence Console -->
+      <aside id="panel-diplomacy" class="hud-plate side-panel" aria-label="Diplomatic and Deterrence Console">
+        <div class="panel-header">
+          <h2>DIPLOMACY &amp; DETERRENCE</h2>
+          <span class="badge-subtle" id="turn-badge">CYCLE 1/10</span>
+        </div>
+
+        <!-- Tension Meter -->
+        <div class="meter-block">
+          <div class="slider-label-row">
+            <span>ESCALATION TENSION</span>
+            <span class="mono-readout" id="val-tension-label">28% — ELEVATED</span>
+          </div>
+          <div class="bar-track tension-track">
+            <div class="bar-fill tension-fill" id="bar-tension" style="width: 28%"></div>
+          </div>
+          <div class="trust-row">
+            <span>Diplomatic Trust: <strong id="val-trust">35%</strong></span>
+            <span>Decision Window: <strong id="val-window">14 min</strong></span>
+          </div>
+        </div>
+
+        <!-- Active Situation Card -->
+        <div class="event-card" id="event-card">
+          <div class="event-meta">
+            <span class="badge-alert" id="event-tag">RADAR ALERT</span>
+            <span class="mono-timer" id="event-timer">--</span>
+          </div>
+          <h3 id="event-title">Initializing Sensors...</h3>
+          <p id="event-desc">Monitoring global radar arrays and diplomatic channels.</p>
+        </div>
+
+        <!-- Diplomatic Hotline Actions -->
+        <div class="action-section">
+          <div class="section-label">DIPLOMATIC HOTLINE</div>
+          <div class="action-grid">
+            <button id="btn-verify-radar" class="btn-action" type="button">
+              <span class="btn-title">Verify Radar Alert</span>
+              <span class="btn-sub">Cross-check for false positives</span>
+            </button>
+            <button id="btn-direct-channel" class="btn-action" type="button">
+              <span class="btn-title">Open Direct Channel</span>
+              <span class="btn-sub">Clarify intent &amp; calm tension</span>
+            </button>
+            <button id="btn-deescalate" class="btn-action" type="button">
+              <span class="btn-title">De-escalate Posture</span>
+              <span class="btn-sub">Widen launch decision window</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Arms-Reduction Treaty Negotiation -->
+        <div class="treaty-section">
+          <div class="section-label">ARMS-REDUCTION TREATIES</div>
+          <div id="treaty-card" class="treaty-card">
+            <div class="treaty-name" id="treaty-name">Crisis Hotline Accord</div>
+            <div class="treaty-req" id="treaty-req">Requires Tension ≤ 55% &amp; Clear Telemetry</div>
+            <button id="btn-negotiate-treaty" class="btn-treaty" type="button">Negotiate &amp; Sign Treaty</button>
+          </div>
+        </div>
+
+        <div class="cycle-footer">
+          <button id="btn-next-cycle" class="btn-secondary" type="button">Advance Timeline →</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Mobile Bottom Tab Bar (visible only on compact/phone viewports) -->
+    <nav id="mobile-tabs" class="hud-plate hidden" aria-label="Console Views">
+      <button class="tab-btn active" data-tab="map" type="button">Map</button>
+      <button class="tab-btn" data-tab="climate" type="button">Climate</button>
+      <button class="tab-btn" data-tab="diplomacy" type="button">Diplomacy</button>
+    </nav>
+
+    <!-- Title Screen Overlay (over live animated world map) -->
+    <section id="title-overlay" class="overlay-screen" role="dialog" aria-label="Soot and Statecraft Title">
+      <div class="title-card hud-plate">
+        <div class="title-kicker">ATMOSPHERIC SCIENCE &amp; CRISIS DIPLOMACY SIMULATION</div>
+        <h1>SOOT &amp; STATECRAFT</h1>
+        <p class="title-lead">
+          Beyond immediate blast zones, urban firestorms inject millions of tons of black-carbon soot into the stratosphere—blocking sunlight for years and threatening global harvests. Step in as a crisis-prevention analyst to model atmospheric risks, verify false radar alarms, and negotiate arms-reduction treaties.
+        </p>
+        <div class="title-pillars">
+          <div class="pillar"><strong>Model Climate</strong><span>Explore soot &amp; crop sensitivity</span></div>
+          <div class="pillar"><strong>Verify Signals</strong><span>Catch false radar alarms &amp; sensor gaps</span></div>
+          <div class="pillar"><strong>Build Treaties</strong><span>De-escalate tension &amp; protect harvests</span></div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start-game" class="btn-primary btn-lg" type="button">Begin Guided Briefing</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auto-Triggered Concept Explanation Popup -->
+    <section id="concept-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+      <div class="modal-card hud-plate">
+        <div class="modal-kicker" id="concept-kicker">SCIENCE &amp; DIPLOMACY BRIEF</div>
+        <h2 id="concept-title">Concept Title</h2>
+        <p id="concept-body" class="modal-body"></p>
+        <div class="concept-takeaway" id="concept-takeaway"></div>
+        <div class="modal-actions">
+          <button id="btn-concept-glossary" class="btn-secondary" type="button">Open Glossary</button>
+          <button id="btn-concept-close" class="btn-primary" type="button">Got It</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Glossary Modal -->
+    <section id="glossary-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-heading">
+      <div class="modal-card modal-wide hud-plate">
+        <div class="modal-header-row">
+          <div>
+            <div class="modal-kicker">PLAIN-LANGUAGE REFERENCE (K–12 &amp; FAMILY GUIDE)</div>
+            <h2 id="glossary-heading">Crisis &amp; Climate Glossary</h2>
+          </div>
+          <button id="btn-glossary-close" class="btn-icon" type="button">Close</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </section>
+
+    <!-- Mission Complete / Game Over Overlay -->
+    <section id="gameover-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+      <div class="modal-card hud-plate">
+        <div class="modal-kicker" id="gameover-kicker">SIMULATION COMPLETE</div>
+        <h2 id="gameover-title">Global Stability Preserved</h2>
+        <p id="gameover-summary" class="modal-body"></p>
+        <div class="summary-stats" id="gameover-stats"></div>
+        <div class="modal-actions">
+          <button id="btn-restart" class="btn-primary btn-lg" type="button">Run New Simulation</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
