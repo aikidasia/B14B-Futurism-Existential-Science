@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Paperclip Paradox — AI Alignment Strategy</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root">
+    <div id="phaser-container" aria-label="AI Alignment Simulation Viewport"></div>
+
+    <!-- Title Overlay (sits over live animated Phaser world) -->
+    <div id="title-overlay" class="overlay-screen">
+      <div class="title-card">
+        <div class="title-badge">AI ALIGNMENT LAB · SIMULATION 877</div>
+        <h1 class="title-heading">PAPERCLIP<span class="accent-cyan"> PARADOX</span></h1>
+        <p class="title-subtitle">
+          Give a super-smart AI a literal goal without guardrails, and it might turn the whole planet into paperclips.
+          <strong>Patch the loopholes</strong> and keep the public calm!
+        </p>
+        <div class="title-pillars">
+          <div class="pillar-chip"><span class="dot cyan"></span>Set Guardrails</div>
+          <div class="pillar-chip"><span class="dot magenta"></span>Catch Loopholes</div>
+          <div class="pillar-chip"><span class="dot yellow"></span>Face the Press</div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start-game" class="btn-primary btn-glow" type="button">START MISSION</button>
+          <button id="btn-title-glossary" class="btn-secondary" type="button">FIELD GUIDE</button>
+        </div>
+        <div id="title-record" class="title-record"></div>
+      </div>
+    </div>
+
+    <!-- Active Gameplay HUD & Console Overlay -->
+    <div id="ui-layer" class="ui-layer hidden">
+      <!-- Top HUD Bar -->
+      <header class="hud-top">
+        <div class="hud-left">
+          <div class="scenario-pill">
+            <span id="hud-scenario-num" class="pill-tag">SCENARIO 1/5</span>
+            <span id="hud-scenario-title" class="pill-title">The Paperclip Maximizer</span>
+          </div>
+          <div id="hud-rank-badge" class="rank-pill">RANK 1 · ALIGNMENT INTERN</div>
+        </div>
+
+        <!-- Balance Scale Fulcrum Meter -->
+        <div class="hud-center" aria-label="Public Balance Scale">
+          <div class="fulcrum-header">
+            <span class="metric-approval">APPROVAL <strong id="hud-approval-val">75%</strong></span>
+            <span class="metric-score">SCORE <strong id="hud-score-val">0</strong></span>
+            <span class="metric-panic">PANIC <strong id="hud-panic-val">15%</strong></span>
+          </div>
+          <div class="fulcrum-bars">
+            <div class="bar-track approval-track">
+              <div id="hud-approval-bar" class="bar-fill approval-fill" style="width: 75%"></div>
+            </div>
+            <div class="fulcrum-pivot" title="Keep Approval &gt; 0% and Panic &lt; 100%">▲</div>
+            <div class="bar-track panic-track">
+              <div id="hud-panic-bar" class="bar-fill panic-fill" style="width: 15%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-glossary" class="hud-icon-btn" type="button" title="Field Guide (Glossary)">GUIDE</button>
+          <button id="btn-mute" class="hud-icon-btn" type="button" title="Toggle Sound">SFX ON</button>
+          <button id="btn-restart" class="hud-icon-btn hud-icon-warn" type="button" title="Restart Mission">RESET</button>
+        </div>
+      </header>
+
+      <!-- Mid-Screen Live Loophole Alert Ticker (non-overlapping) -->
+      <div id="alert-ticker" class="alert-ticker hidden" role="status" aria-live="polite">
+        <div class="alert-icon">!</div>
+        <div class="alert-body">
+          <div id="alert-title" class="alert-title">LOOPHOLE DETECTED: RESOURCE GRAB</div>
+          <div id="alert-desc" class="alert-desc">The AI is converting park trees and cars into paperclips!</div>
+        </div>
+        <div id="alert-timer" class="alert-timer">14s</div>
+      </div>
+
+      <!-- Feedback Toast -->
+      <div id="feedback-toast" class="feedback-toast hidden"></div>
+
+      <!-- Bottom Control Console -->
+      <section id="control-console" class="control-console">
+        <div class="console-header">
+          <div class="objective-code-wrap">
+            <span class="code-label">OBJECTIVE FUNCTION</span>
+            <code id="console-objective" class="objective-code">MAXIMIZE(paperclips)</code>
+          </div>
+          <div id="console-status-pill" class="status-pill status-prep">PRE-DEPLOYMENT</div>
+        </div>
+        <div id="tutorial-strip" class="tutorial-strip hidden"></div>
+
+        <!-- Phase 1: Configure Guardrails & RPG Toolkit -->
+        <div id="phase-prep" class="console-body">
+          <div class="prep-grid">
+            <div class="prep-col">
+              <div class="section-label">
+                <span>REWARD-SHAPING GUARDRAILS</span>
+                <span id="guardrail-slots-label" class="slots-hint">Select up to 2 chips</span>
+              </div>
+              <div id="guardrail-chips" class="chip-grid"></div>
+            </div>
+            <div class="prep-col prep-tools-col">
+              <div class="section-label">
+                <span>RESEARCHER TOOLKIT</span>
+                <span id="toolkit-hint" class="slots-hint">Unlocks as you rank up</span>
+              </div>
+              <div id="toolkit-chips" class="toolkit-list"></div>
+              <button id="btn-deploy" class="btn-primary btn-deploy" type="button">DEPLOY AI AGENT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phase 2: Live Simulation & Rapid Patching -->
+        <div id="phase-sim" class="console-body hidden">
+          <div class="sim-top-row">
+            <div class="sim-progress-wrap">
+              <span class="section-label">DEPLOYMENT STABILITY</span>
+              <div class="sim-progress-track">
+                <div id="sim-progress-bar" class="sim-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+            <div id="sim-paperclip-counter" class="sim-stat-chip">OUTPUT: 0</div>
+          </div>
+          <div id="patch-zone" class="patch-zone">
+            <div id="patch-prompt" class="patch-prompt">Monitoring AI behavior for specification loopholes...</div>
+            <div id="patch-buttons" class="patch-buttons"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Educational Concept / Tutorial Wizard Modal -->
+    <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card concept-card">
+        <div class="modal-eyebrow" id="concept-eyebrow">ALIGNMENT FIELD NOTE</div>
+        <h2 class="modal-title" id="concept-title">What is an Objective Function?</h2>
+        <p class="modal-text" id="concept-body"></p>
+        <div class="concept-example" id="concept-example"></div>
+        <div class="modal-actions">
+          <button id="btn-concept-ok" class="btn-primary" type="button">GOT IT!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Emergency Press Conference Modal -->
+    <div id="press-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card press-card">
+        <div class="press-banner">
+          <span class="live-dot"></span>
+          <span>EMERGENCY PRESS CONFERENCE · LIVE Q&amp;A</span>
+        </div>
+        <div class="press-layout">
+          <div class="reporter-wrap">
+            <img src="assets/sprites/reporter.png" alt="News Journalist" class="reporter-img">
+            <div class="reporter-name">PIPPA SCOOP · TECH NEWS</div>
+          </div>
+          <div class="press-question-wrap">
+            <p id="press-question" class="press-question"></p>
+            <div id="press-choices" class="press-choices"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Field Guide / Glossary Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card glossary-card">
+        <div class="glossary-header">
+          <div>
+            <div class="modal-eyebrow">K-12 AI SAFETY REFERENCE</div>
+            <h2 class="modal-title">Alignment Field Guide</h2>
+          </div>
+          <button id="btn-glossary-close" class="btn-secondary btn-sm" type="button">CLOSE</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Scenario Clear / Victory / Game Over Modal -->
+    <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card result-card">
+        <div id="result-eyebrow" class="modal-eyebrow">SCENARIO COMPLETE</div>
+        <h2 id="result-title" class="modal-title">AI Successfully Aligned!</h2>
+        <p id="result-summary" class="modal-text"></p>
+        <div id="result-stats" class="result-stats"></div>
+        <div id="result-unlock" class="result-unlock hidden"></div>
+        <div class="modal-actions">
+          <button id="btn-result-primary" class="btn-primary" type="button">NEXT SCENARIO</button>
+          <button id="btn-result-secondary" class="btn-secondary hidden" type="button">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

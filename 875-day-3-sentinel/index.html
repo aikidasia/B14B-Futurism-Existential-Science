@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Day 3 Sentinel — Global Biosurveillance Telemetry</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050b14;
+      --panel-bg: rgba(7, 17, 31, 0.9);
+      --panel-border: rgba(56, 217, 245, 0.34);
+      --cyan: #38d9f5;
+      --cyan-soft: rgba(56, 217, 245, 0.16);
+      --emerald: #34e0a1;
+      --emerald-soft: rgba(52, 224, 161, 0.18);
+      --amber: #ffb84d;
+      --amber-soft: rgba(255, 184, 77, 0.18);
+      --crimson: #ff4d6d;
+      --crimson-soft: rgba(255, 77, 109, 0.2);
+      --text-main: #eaf6ff;
+      --text-dim: #92b2cc;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #canvas-host canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---- TOP HUD BAR ---- */
+    #top-hud {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 3px 9px;
+      background: rgba(14, 29, 50, 0.85);
+      border: 1px solid rgba(56, 217, 245, 0.22);
+      border-radius: 7px;
+      min-width: 78px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .stat-value.cyan { color: var(--cyan); }
+    .stat-value.emerald { color: var(--emerald); }
+    .stat-value.amber { color: var(--amber); }
+    .stat-value.crimson { color: var(--crimson); }
+
+    .spread-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 140px;
+      padding: 4px 10px;
+      background: rgba(14, 29, 50, 0.85);
+      border: 1px solid rgba(56, 217, 245, 0.22);
+      border-radius: 7px;
+    }
+
+    .spread-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spread-bar-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .spread-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--amber), var(--crimson));
+      transition: width 0.25s ease;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+      background: rgba(16, 36, 61, 0.92);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      min-height: 40px;
+      min-width: 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(26, 56, 92, 0.96);
+      border-color: var(--cyan);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .hud-btn.alert-pulse {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+      animation: pulseBorder 1.1s infinite ease-in-out;
+    }
+
+    .hud-btn.danger-pulse {
+      border-color: var(--crimson);
+      background: var(--crimson-soft);
+      color: #ffd3dc;
+      animation: pulseBorder 0.9s infinite ease-in-out;
+    }
+
+    .hud-btn.emerald-btn {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: #d6ffef;
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 184, 77, 0.55); }
+      50% { box-shadow: 0 0 14px 2px rgba(255, 184, 77, 0.7); }
+    }
+
+    /* ---- ALERT / TUTORIAL STRIP ---- */
+    #banner-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      pointer-events: none;
+    }
+
+    #tutorial-banner {
+      pointer-events: auto;
+      max-width: 620px;
+      width: min(94vw, 620px);
+      background: rgba(7, 22, 42, 0.94);
+      border: 1.5px solid var(--cyan);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .tut-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .tut-tag {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .tut-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    #event-toast {
+      pointer-events: auto;
+      max-width: 560px;
+      background: rgba(18, 13, 28, 0.94);
+      border: 1.5px solid var(--amber);
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--amber);
+      text-align: center;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6);
+    }
+
+    #event-toast.crimson {
+      border-color: var(--crimson);
+      color: #ffd0da;
+      background: rgba(38, 10, 20, 0.95);
+    }
+
+    #event-toast.emerald {
+      border-color: var(--emerald);
+      color: #ccffec;
+      background: rgba(8, 30, 26, 0.95);
+    }
+
+    /* ---- BOTTOM HUB DOCK ---- */
+    #bottom-area {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    #hub-dock {
+      pointer-events: auto;
+      width: min(96vw, 820px);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hub-dock-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hub-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hub-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hub-region {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .hub-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+
+    .badge.cyan { background: var(--cyan-soft); border-color: var(--cyan); color: var(--cyan); }
+    .badge.emerald { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
+    .badge.amber { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+    .badge.crimson { background: var(--crimson-soft); border-color: var(--crimson); color: #ff9ab0; }
+    .badge.dim { background: rgba(255, 255, 255, 0.06); border-color: rgba(255,255,255,0.16); color: var(--text-dim); }
+
+    .hub-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .action-btn {
+      flex: 1 1 145px;
+      min-height: 46px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--panel-border);
+      background: rgba(14, 32, 54, 0.94);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(22, 50, 82, 0.96);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .action-btn.primary {
+      border-color: var(--cyan);
+      background: rgba(15, 58, 82, 0.92);
+    }
+
+    .action-btn.urgent {
+      border-color: var(--crimson);
+      background: rgba(74, 16, 30, 0.92);
+      animation: pulseBorder 0.95s infinite ease-in-out;
+    }
+
+    .action-btn.vaccine {
+      border-color: var(--emerald);
+      background: rgba(12, 56, 46, 0.92);
+    }
+
+    .action-icon {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .action-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .action-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .action-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+    }
+
+    #map-hint {
+      pointer-events: auto;
+      background: rgba(7, 17, 31, 0.84);
+      border: 1px solid rgba(56, 217, 245, 0.25);
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--text-dim);
+      backdrop-filter: blur(6px);
+    }
+
+    /* ---- MODALS & TITLE OVERLAY ---- */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: auto;
+      background: rgba(3, 9, 18, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #title-overlay {
+      background: radial-gradient(circle at 50% 45%, rgba(6, 22, 42, 0.42) 0%, rgba(3, 9, 18, 0.72) 100%);
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-card {
+      width: min(94vw, 560px);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: rgba(7, 18, 33, 0.96);
+      border: 1.5px solid var(--cyan);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.8), 0 0 28px rgba(56, 217, 245, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .title-card {
+      width: min(94vw, 600px);
+      text-align: center;
+      align-items: center;
+    }
+
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.04;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(56, 217, 245, 0.45);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #d3e7f7;
+    }
+
+    .edu-callout {
+      background: rgba(56, 217, 245, 0.09);
+      border-left: 3px solid var(--cyan);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #d8f3ff;
+      text-align: left;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .cta-primary {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #03131f;
+      background: linear-gradient(135deg, #38d9f5, #34e0a1);
+      border: none;
+      border-radius: 10px;
+      padding: 13px 28px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(56, 217, 245, 0.38);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .cta-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .cta-primary:active {
+      transform: scale(0.97);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    /* ---- VACCINE LAB TRAIT GRID ---- */
+    .trait-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .trait-card {
+      pointer-events: auto;
+      background: rgba(14, 30, 50, 0.9);
+      border: 1.5px solid rgba(56, 217, 245, 0.25);
+      border-radius: 9px;
+      padding: 10px;
+      text-align: left;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .trait-card.selected {
+      border-color: var(--emerald);
+      background: rgba(16, 62, 50, 0.9);
+    }
+
+    .trait-card.needed {
+      box-shadow: 0 0 12px rgba(255, 184, 77, 0.35);
+    }
+
+    .trait-name {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .trait-desc {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.3;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .summary-box {
+      background: rgba(14, 30, 50, 0.85);
+      border: 1px solid rgba(56, 217, 245, 0.22);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: left;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(14, 30, 50, 0.78);
+      border: 1px solid rgba(56, 217, 245, 0.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px 0;
+      color: var(--cyan);
+      font-size: 15px;
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 14px;
+      color: #d3e7f7;
+      line-height: 1.4;
+    }
+
+    /* ---- RESPONSIVE MOBILE TWEAKS ---- */
+    @media (max-width: 760px) {
+      #ui-layer {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      #top-hud {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .stat-pill {
+        min-width: 62px;
+        padding: 3px 6px;
+      }
+      .stat-value {
+        font-size: 14px;
+      }
+      .spread-meter {
+        min-width: 112px;
+      }
+      .hud-btn {
+        padding: 6px 9px;
+        font-size: 13px;
+        min-height: 44px;
+        min-width: 44px;
+      }
+      #hub-dock {
+        padding: 10px;
+      }
+      .action-btn {
+        flex: 1 1 130px;
+        min-height: 46px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #top-hud {
+        padding: 4px 8px;
+      }
+      .stat-label { font-size: 10px; }
+      .stat-value { font-size: 13px; }
+      #hub-dock {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .hub-name { font-size: 16px; }
+      .action-btn { min-height: 40px; padding: 6px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <div id="canvas-host"></div>
+
+    <div id="ui-layer">
+      <div id="top-cluster" style="display:flex;flex-direction:column;gap:8px;pointer-events:none;">
+        <!-- TOP TELEMETRY BAR -->
+        <div id="top-hud" class="hidden">
+          <div class="hud-group">
+            <div class="stat-pill">
+              <span class="stat-label">Timeline</span>
+              <span id="hud-day" class="stat-value cyan">DAY 01/90</span>
+            </div>
+            <div class="spread-meter">
+              <div class="spread-header">
+                <span class="stat-label">Global Spread</span>
+                <span id="hud-spread" class="stat-value">0%</span>
+              </div>
+              <div class="spread-bar-track">
+                <div id="hud-spread-fill" class="spread-bar-fill"></div>
+              </div>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-label">Budget</span>
+              <span id="hud-budget" class="stat-value emerald">$140</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-label">Research</span>
+              <span id="hud-rp" class="stat-value amber">20 RP</span>
+            </div>
+          </div>
+
+          <div class="hud-group">
+            <button id="btn-pause" class="hud-btn" title="Pause / Resume">||</button>
+            <button id="btn-speed1" class="hud-btn active" title="Normal Speed">1x</button>
+            <button id="btn-speed2" class="hud-btn" title="Fast Speed">2x</button>
+            <button id="btn-vaccine-lab" class="hud-btn" title="Modular Vaccine Lab">Vaccine Lab</button>
+            <button id="btn-glossary" class="hud-btn" title="Plain-Language Field Guide">?</button>
+            <button id="btn-mute" class="hud-btn" title="Mute / Unmute Audio">SFX</button>
+          </div>
+        </div>
+
+        <!-- TUTORIAL & EVENT BANNERS -->
+        <div id="banner-stack">
+          <div id="tutorial-banner" class="hidden">
+            <div class="tut-copy">
+              <span id="tut-step-tag" class="tut-tag">TUTORIAL 1 / 3</span>
+              <span id="tut-step-text" class="tut-text"></span>
+            </div>
+            <button id="btn-skip-tutorial" class="hud-btn">Skip Tutorial</button>
+          </div>
+          <div id="event-toast" class="hidden"></div>
+        </div>
+      </div>
+
+      <!-- BOTTOM CONTEXTUAL HUB DOCK -->
+      <div id="bottom-area" class="hidden">
+        <div id="map-hint">Select any glowing transit hub to deploy sensors, run Day 3 diagnostics, or reroute power.</div>
+        <div id="hub-dock" class="hidden">
+          <div class="hub-dock-top">
+            <div class="hub-title-row">
+              <span id="dock-hub-name" class="hub-name">Singapore</span>
+              <span id="dock-hub-region" class="hub-region">SE Asia</span>
+              <div id="dock-badges" class="hub-badges"></div>
+            </div>
+            <button id="btn-close-dock" class="hud-btn" aria-label="Close Hub Panel">✕</button>
+          </div>
+          <div id="dock-actions" class="hub-actions"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITLE SCREEN OVERLAY -->
+    <div id="title-overlay" class="overlay-backdrop">
+      <div class="modal-card title-card">
+        <span class="kicker">Global Early-Warning Biosurveillance</span>
+        <h1 class="game-title">DAY 3 SENTINEL</h1>
+        <p class="modal-body">
+          Waiting for crowded hospitals means an outbreak is already weeks ahead.
+          Deploy <strong>wastewater genomic sensors</strong> at major transit hubs,
+          intercept novel spillovers at <strong>Day 3</strong>, and adapt
+          <strong>modular platform vaccines</strong> before global spread takes hold.
+        </p>
+        <div class="pill-row">
+          <span class="badge cyan">Wastewater Sensors</span>
+          <span class="badge amber">Day 3 Diagnostics</span>
+          <span class="badge emerald">Modular Vaccines</span>
+          <span class="badge crimson">Grid Outage Rerouting</span>
+        </div>
+        <button id="btn-start-game" class="cta-primary">Start Mission</button>
+      </div>
+    </div>
+
+    <!-- K-12 EDUCATIONAL CONCEPT POP-UP MODAL -->
+    <div id="edu-modal" class="overlay-backdrop hidden">
+      <div class="modal-card">
+        <span class="kicker">Field Guide · Plain-Language Briefing</span>
+        <h2 id="edu-title" class="modal-title">Wastewater Monitoring</h2>
+        <p id="edu-body" class="modal-body"></p>
+        <div id="edu-realworld" class="edu-callout"></div>
+        <div class="modal-actions">
+          <button id="btn-edu-ok" class="cta-primary">Got It</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULAR VACCINE LAB MODAL -->
+    <div id="vaccine-modal" class="overlay-backdrop hidden">
+      <div class="modal-card">
+        <span class="kicker">Modular Platform Vaccine Lab</span>
+        <h2 class="modal-title">Adjust Vaccine Formula</h2>
+        <p id="vaccine-strain-info" class="modal-body"></p>
+        <div id="vaccine-trait-grid" class="trait-grid"></div>
+        <div class="edu-callout">
+          <strong>Tip:</strong> Match the active strain's genetic traits (up to 3 slots) so deployed vaccines reach 100% effectiveness. Spend <strong>20 RP</strong> to instantly upgrade regional immunity at all vaccinated hubs!
+        </div>
+        <div class="modal-actions">
+          <button id="btn-boost-global" class="hud-btn emerald-btn">Boost All Immunity (20 RP)</button>
+          <button id="btn-close-vaccine" class="cta-primary">Apply Formula</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GLOSSARY MODAL -->
+    <div id="glossary-modal" class="overlay-backdrop hidden">
+      <div class="modal-card">
+        <span class="kicker">K–12 Biosurveillance Glossary</span>
+        <h2 class="modal-title">Real-World Science Terms</h2>
+        <div id="glossary-list" class="glossary-list"></div>
+        <div class="modal-actions">
+          <button id="btn-close-glossary" class="cta-primary">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER / VICTORY MODAL -->
+    <div id="end-modal" class="overlay-backdrop hidden">
+      <div class="modal-card title-card">
+        <span id="end-kicker" class="kicker">Mission Complete</span>
+        <h2 id="end-title" class="game-title">OUTBREAK CONTAINED</h2>
+        <p id="end-body" class="modal-body"></p>
+        <div id="end-stats" class="summary-grid"></div>
+        <button id="btn-restart" class="cta-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

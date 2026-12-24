@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Healthspan Horizon</title>
+  <style>
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cream: #FDFBF7;
+      --cream-soft: #F6F2EA;
+      --sage-light: #E4F2EA;
+      --sage: #4CAF7D;
+      --sage-deep: #24574D;
+      --sky-light: #E6F2FC;
+      --sky: #4C91D8;
+      --coral-light: #FCECE7;
+      --coral: #E67A63;
+      --gold-light: #FEF5DF;
+      --gold: #C98B2B;
+      --ink: #243633;
+      --ink-muted: #5A6F6B;
+      --border: rgba(36, 87, 77, 0.14);
+      --shadow: 0 8px 24px rgba(36, 87, 77, 0.08);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--cream);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      background:
+        linear-gradient(180deg, rgba(253, 251, 247, 0.35), rgba(253, 251, 247, 0.65)),
+        url('assets/bg_horizon.png') center/cover no-repeat;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(253, 251, 247, 0.92);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(76, 175, 125, 0.28);
+      border-radius: 26px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(36, 87, 77, 0.16);
+    }
+
+    .title-portraits {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .title-portraits img {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: var(--sage-light);
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(36, 87, 77, 0.14);
+      object-fit: cover;
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--sage-deep);
+      background: var(--sage-light);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.1;
+      color: var(--sage-deep);
+    }
+
+    .title-sub {
+      margin: 0 auto 18px;
+      max-width: 440px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    .title-best-chip {
+      display: inline-block;
+      margin-bottom: 16px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--gold-light);
+      color: #825614;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 26px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #3D9E71, #2A745A);
+      color: #FFFFFF;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(42, 116, 90, 0.28);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(42, 116, 90, 0.34);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 9px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #FFFFFF;
+      color: var(--sage-deep);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--sage-light);
+    }
+
+    /* ================= MAIN DASHBOARD SHELL ================= */
+    #dashboard-shell {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom));
+      gap: 10px;
+      background:
+        linear-gradient(180deg, rgba(253, 251, 247, 0.88), rgba(244, 249, 245, 0.94)),
+        url('assets/bg_horizon.png') center/cover no-repeat;
+    }
+
+    /* Top HUD Bar */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .hud-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #hud-portrait {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--sage-light);
+      border: 2px solid var(--sage);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .hud-age-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #hud-age-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--sage-deep);
+      color: #FFFFFF;
+    }
+
+    #hud-stage-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .hud-kpis {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-box {
+      display: flex;
+      flex-direction: column;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: var(--cream-soft);
+      border: 1px solid var(--border);
+      min-width: 96px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .kpi-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--sage-deep);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Main 2-column content area */
+    .dashboard-main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.95fr);
+      gap: 12px;
+    }
+
+    /* Left Column: Waveform Chart + Life Event */
+    .chart-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .panel-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+    }
+
+    .waveform-panel {
+      flex: 1;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .waveform-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .waveform-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--sage-deep);
+      margin: 0;
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .metric-pill {
+      display: flex;
+      flex-direction: column;
+      padding: 5px 8px;
+      border-radius: 10px;
+      border-left: 4px solid var(--sage);
+      background: var(--cream);
+    }
+    #stat-vitality { border-left-color: var(--coral); background: var(--coral-light); }
+    #stat-cognition { border-left-color: var(--sky); background: var(--sky-light); }
+    #stat-mobility { border-left-color: var(--sage); background: var(--sage-light); }
+    #stat-healthspan { border-left-color: var(--sage-deep); background: var(--gold-light); }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .metric-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .metric-delta {
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .metric-delta.pos { color: #267D52; }
+    .metric-delta.neg { color: #C04A37; }
+    .metric-delta.flat { color: var(--ink-muted); }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 150px;
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    #waveform-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Life Workflow + Stress Card */
+    .decade-brief {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brief-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .brief-workflow {
+      background: var(--sky-light);
+      border-color: rgba(76, 145, 216, 0.25);
+    }
+
+    .brief-stress {
+      background: var(--coral-light);
+      border-color: rgba(230, 122, 99, 0.3);
+    }
+
+    .brief-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: var(--ink);
+    }
+
+    .brief-desc {
+      font-size: 12.5px;
+      line-height: 1.38;
+      margin: 0;
+      color: var(--ink-muted);
+    }
+
+    #outcome-banner {
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--sage-light);
+      border: 1px solid rgba(76, 175, 125, 0.35);
+      font-size: 12.5px;
+      color: var(--sage-deep);
+      flex-shrink: 0;
+    }
+
+    #outcome-banner.warn {
+      background: var(--gold-light);
+      border-color: rgba(201, 139, 43, 0.4);
+      color: #7D5212;
+    }
+
+    /* Right Column: Energy Budget & Action Deck */
+    .deck-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .energy-bar-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .energy-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #hud-energy-pips {
+      display: flex;
+      gap: 5px;
+    }
+
+    .energy-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--sage-deep);
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .energy-pip.filled {
+      background: #4CAF7D;
+      transform: scale(1.05);
+    }
+
+    .energy-pip.used {
+      background: transparent;
+      opacity: 0.35;
+    }
+
+    #hud-energy-text {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--sage-deep);
+    }
+
+    .deck-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .deck-section-title {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin: 2px 0 4px;
+    }
+
+    .deck-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .action-card {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 10px 11px;
+      border-radius: 13px;
+      border: 2px solid var(--border);
+      background: #FFFFFF;
+      cursor: pointer;
+      font-family: 'VarelaRound', sans-serif;
+      color: var(--ink);
+      min-height: 92px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .action-card:hover:not(.locked):not(.unaffordable) {
+      transform: translateY(-1px);
+      border-color: var(--sage);
+    }
+
+    .action-card.pillar.selected {
+      background: var(--sage-light);
+      border-color: var(--sage);
+      box-shadow: 0 4px 12px rgba(76, 175, 125, 0.22);
+    }
+
+    .action-card.biotech {
+      border-color: rgba(76, 145, 216, 0.25);
+    }
+
+    .action-card.biotech.selected {
+      background: var(--sky-light);
+      border-color: var(--sky);
+      box-shadow: 0 4px 12px rgba(76, 145, 216, 0.22);
+    }
+
+    .action-card.unaffordable {
+      opacity: 0.56;
+    }
+
+    .action-card.locked {
+      background: var(--cream-soft);
+      border-style: dashed;
+      opacity: 0.72;
+      cursor: default;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      flex: 1;
+      line-height: 1.2;
+    }
+
+    .card-cost-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--cream-soft);
+      color: var(--sage-deep);
+      flex-shrink: 0;
+    }
+
+    .card-help-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      color: var(--sage-deep);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--ink-muted);
+    }
+
+    .card-footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .safe-pill, .risk-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .safe-pill { background: var(--sage-light); color: #246646; }
+    .risk-pill.low { background: var(--sky-light); color: #245B96; }
+    .risk-pill.med { background: var(--coral-light); color: #A6422D; }
+
+    .card-bonus {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(24, 48, 43, 0.45);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-card {
+      max-width: 520px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--cream);
+      border: 2px solid rgba(76, 175, 125, 0.35);
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 46px rgba(24, 48, 43, 0.25);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--sage-deep);
+      background: var(--sage-light);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      color: var(--sage-deep);
+    }
+
+    .modal-card p {
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .modal-tip-box {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--gold-light);
+      border-left: 4px solid var(--gold);
+      font-size: 13.5px;
+      color: #6B4610;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Glossary Items */
+    .glossary-card {
+      max-width: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .glossary-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px;
+      padding-right: 4px;
+    }
+
+    .glossary-item {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+    }
+
+    .glossary-item.focused {
+      border-color: var(--sage);
+      background: var(--sage-light);
+    }
+
+    .glossary-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .glossary-item-head h4 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--sage-deep);
+    }
+
+    .glossary-cat {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--cream-soft);
+      color: var(--ink-muted);
+    }
+
+    .glossary-def {
+      margin: 0 0 5px;
+      font-size: 13.5px;
+    }
+
+    .glossary-why {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    /* ================= CENTENARIAN CELEBRATION ================= */
+    #celebration-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background:
+        linear-gradient(180deg, rgba(253, 251, 247, 0.52), rgba(228, 242, 234, 0.85)),
+        url('assets/bg_horizon.png') center/cover no-repeat;
+    }
+
+    .celebration-card {
+      max-width: 640px;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.96);
+      border: 2.5px solid var(--sage);
+      border-radius: 26px;
+      padding: 24px 26px;
+      text-align: center;
+      box-shadow: 0 22px 54px rgba(36, 87, 77, 0.22);
+    }
+
+    .cel-portrait {
+      display: block;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 3.5px solid var(--sage);
+      background: var(--sage-light);
+      object-fit: cover;
+      margin: 0 auto 10px;
+    }
+
+    .cel-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .cel-stat {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--cream-soft);
+      border: 1px solid var(--border);
+    }
+
+    .cel-stat-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .cel-stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--sage-deep);
+    }
+
+    .cel-badges {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      text-align: left;
+      margin: 12px 0 18px;
+    }
+
+    .milestone-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 11px;
+      border-radius: 13px;
+      background: var(--sage-light);
+      border: 1px solid rgba(76, 175, 125, 0.28);
+    }
+
+    .milestone-icon {
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .milestone-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--sage-deep);
+    }
+
+    .milestone-desc {
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--ink-muted);
+    }
+
+    /* Inline Docked Tutorial Wizard Banner */
+    .tutorial-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #FEF8EA, #EFF8F2);
+      border: 1.5px solid rgba(76, 175, 125, 0.45);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .tutorial-banner-copy {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .tutorial-banner-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+
+    .tutorial-banner-head h2 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--sage-deep);
+    }
+
+    .tutorial-banner-body {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+
+    .tutorial-banner-tip {
+      margin: 4px 0 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #825614;
+    }
+
+    .tutorial-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tutorial-banner-actions .btn-primary,
+    .tutorial-banner-actions .btn-secondary {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    /* Compact landscape phones (e.g. 844x390): stay 2-column inside viewport! */
+    @media (max-height: 460px) and (min-width: 681px) {
+      #dashboard-shell {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .top-hud {
+        padding: 4px 10px;
+        gap: 6px;
+      }
+      #hud-portrait {
+        width: 34px;
+        height: 34px;
+      }
+      .kpi-box {
+        padding: 2px 7px;
+        min-width: 74px;
+      }
+      .kpi-value {
+        font-size: 13px;
+      }
+      .btn-secondary {
+        min-height: 34px;
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+      .btn-primary {
+        min-height: 36px;
+        padding: 6px 14px;
+        font-size: 13px;
+      }
+      .tutorial-banner {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .tutorial-banner-body,
+      .tutorial-banner-tip {
+        display: none;
+      }
+      .panel-card {
+        padding: 7px 9px;
+      }
+      .waveform-panel {
+        min-height: 120px;
+        gap: 4px;
+      }
+      .canvas-wrap {
+        min-height: 90px;
+      }
+      .decade-brief {
+        display: none;
+      }
+      .metric-pill {
+        padding: 3px 6px;
+      }
+      .metric-val {
+        font-size: 12.5px;
+      }
+      .action-card {
+        padding: 6px 8px;
+        min-height: 62px;
+        gap: 3px;
+      }
+      .card-desc {
+        display: none;
+      }
+    }
+
+    /* Portrait phones & narrow panes */
+    @media (max-width: 680px) {
+      html, body {
+        overflow-y: auto;
+        height: auto;
+        min-height: 100dvh;
+      }
+      #dashboard-shell {
+        height: auto;
+        min-height: 100dvh;
+      }
+      .dashboard-main {
+        grid-template-columns: 1fr;
+      }
+      .waveform-panel {
+        min-height: 380px;
+      }
+      .canvas-wrap {
+        min-height: 300px;
+      }
+      .deck-scroll {
+        overflow-y: visible;
+      }
+      .decade-brief {
+        grid-template-columns: 1fr;
+      }
+      .deck-grid {
+        grid-template-columns: 1fr;
+      }
+      .metric-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .cel-badges {
+        grid-template-columns: 1fr;
+      }
+      .top-hud {
+        padding: 8px 10px;
+      }
+      .hud-kpis {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TITLE SCREEN -->
+  <section id="title-overlay" aria-label="Healthspan Horizon Title Screen">
+    <div class="title-card">
+      <div class="title-portraits" aria-hidden="true">
+        <img src="assets/portrait_0.png" alt="">
+        <img src="assets/portrait_1.png" alt="">
+        <img src="assets/portrait_2.png" alt="">
+        <img src="assets/portrait_3.png" alt="">
+      </div>
+      <div class="title-kicker">Ages 20 → 100 · Longevity Dashboard Sim</div>
+      <h1>Healthspan Horizon</h1>
+      <p class="title-sub">
+        Act as a preventive-longevity strategist. Balance <strong>proven daily pillars</strong>
+        and <strong>experimental biotech</strong> across 8 decades to square the human healthspan curve!
+      </p>
+      <div id="title-best-chip" class="title-best-chip hidden"></div>
+      <div>
+        <button id="btn-start" type="button" class="btn-primary">Start Journey →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN GAME DASHBOARD -->
+  <main id="dashboard-shell" class="hidden" aria-label="Healthspan Horizon Dashboard">
+    <!-- TOP HUD -->
+    <header class="top-hud">
+      <div class="hud-identity">
+        <img id="hud-portrait" src="assets/portrait_0.png" alt="Protagonist portrait">
+        <div>
+          <div class="hud-age-row">
+            <span id="hud-age-badge">Age 20 · 20s</span>
+            <span id="hud-stage-title">Foundation Years</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-kpis">
+        <div class="kpi-box">
+          <span class="kpi-label">Active Years</span>
+          <span id="hud-active-years" class="kpi-value">0 yrs</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Curve Squareness</span>
+          <span id="hud-squareness" class="kpi-value">100%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-glossary" type="button" class="btn-secondary">📖 Guide</button>
+        <button id="btn-mute" type="button" class="btn-secondary" aria-pressed="false">🔊 Sound</button>
+      </div>
+    </header>
+
+    <!-- INLINE INTERACTIVE TUTORIAL WIZARD BANNER -->
+    <section id="tutorial-modal" class="tutorial-banner hidden" aria-label="Interactive Tutorial">
+      <div class="tutorial-banner-copy">
+        <div class="tutorial-banner-head">
+          <span id="tut-badge" class="modal-badge" style="margin-bottom:0;">Step 1 of 3</span>
+          <h2 id="tut-title">Square the Healthspan Curve!</h2>
+        </div>
+        <p id="tut-body" class="tutorial-banner-body"></p>
+        <p id="tut-tip" class="tutorial-banner-tip"></p>
+      </div>
+      <div class="tutorial-banner-actions">
+        <button id="btn-tut-skip" type="button" class="btn-secondary">Skip</button>
+        <button id="btn-tut-prev" type="button" class="btn-secondary">← Back</button>
+        <button id="btn-tut-next" type="button" class="btn-primary">Next →</button>
+      </div>
+    </section>
+
+    <!-- INLINE CONTEXTUAL CONCEPT EXPLANATION BANNER -->
+    <section id="concept-modal" class="tutorial-banner hidden" style="background:linear-gradient(135deg,#EDF5FE,#F7F3FF); border-color:rgba(76,145,216,0.45);" aria-label="New Concept Explanation">
+      <div class="tutorial-banner-copy">
+        <div class="tutorial-banner-head">
+          <span id="concept-badge" class="modal-badge" style="margin-bottom:0; background:#DCEBFA; color:#1E548A;">New Concept</span>
+          <h2 id="concept-title" style="color:#1E548A;">New System Unlocked</h2>
+        </div>
+        <p id="concept-summary" class="tutorial-banner-body"></p>
+        <p id="concept-how" class="tutorial-banner-body" style="margin-top:2px;"></p>
+        <p id="concept-real" class="tutorial-banner-tip" style="color:#24574D;"></p>
+      </div>
+      <div class="tutorial-banner-actions">
+        <button id="btn-concept-glossary" type="button" class="btn-secondary">📖 Guide</button>
+        <button id="btn-concept-ok" type="button" class="btn-primary">Got It! →</button>
+      </div>
+    </section>
+
+    <!-- TWO-COLUMN WORKSPACE -->
+    <div class="dashboard-main">
+      <!-- LEFT: WAVEFORM & DECADE BRIEF -->
+      <section class="chart-column">
+        <div class="panel-card waveform-panel">
+          <div class="waveform-header">
+            <h2 class="waveform-title">Life-Arc Waveforms (Ages 20–100)</h2>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--ink-muted);">
+              <span><strong style="color:#E67A63;">●</strong> Vitality</span>
+              <span><strong style="color:#4C91D8;">●</strong> Cognition</span>
+              <span><strong style="color:#4CAF7D;">●</strong> Mobility</span>
+              <span><strong style="color:#2A5C55;">━</strong> Healthspan</span>
+            </div>
+          </div>
+
+          <div class="metric-strip">
+            <div id="stat-vitality" class="metric-pill"></div>
+            <div id="stat-cognition" class="metric-pill"></div>
+            <div id="stat-mobility" class="metric-pill"></div>
+            <div id="stat-healthspan" class="metric-pill"></div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="waveform-canvas"></canvas>
+          </div>
+        </div>
+
+        <div id="outcome-banner" class="hidden">
+          <strong style="margin-right:4px;">Decade Recap:</strong>
+          <span id="outcome-text"></span>
+        </div>
+
+        <div class="decade-brief">
+          <div class="brief-box brief-workflow">
+            <h3 id="workflow-title" class="brief-title">Life Workflow</h3>
+            <p id="workflow-desc" class="brief-desc"></p>
+          </div>
+          <div class="brief-box brief-stress">
+            <h3 id="stress-title" class="brief-title">Stress Event</h3>
+            <p id="stress-desc" class="brief-desc"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: ENERGY BUDGET & INTERVENTION DECK -->
+      <section class="deck-column">
+        <div class="panel-card energy-bar-card">
+          <div class="energy-left">
+            <div id="hud-energy-pips"></div>
+            <span id="hud-energy-text">4/4 Energy</span>
+          </div>
+          <button id="btn-advance" type="button" class="btn-primary">Advance to Age 30 →</button>
+        </div>
+
+        <div class="panel-card deck-scroll">
+          <div>
+            <div class="deck-section-title">🌿 Proven Lifestyle Pillars (0% Risk · Foundational)</div>
+            <div id="deck-pillars" class="deck-grid"></div>
+          </div>
+          <div>
+            <div class="deck-section-title">🧬 Experimental Biotech (Unlocks 40s–70s · Higher Risk/Reward)</div>
+            <div id="deck-biotech" class="deck-grid"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- PLAIN-LANGUAGE GLOSSARY MODAL -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-heading">
+    <div class="modal-card glossary-card">
+      <div class="modal-badge">K–12 &amp; Parent Reference</div>
+      <h2 id="glossary-heading">Plain-Language Longevity Guide</h2>
+      <p style="margin-bottom:8px; color:var(--ink-muted);">
+        Everyday explanations of healthspan science, proven habits, and emerging biotech.
+      </p>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-actions" style="justify-content:flex-end;">
+        <button id="btn-glossary-close" type="button" class="btn-primary">Back to Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTENARIAN CELEBRATION SCREEN -->
+  <section id="celebration-overlay" class="hidden" aria-label="Centenarian Celebration">
+    <div class="celebration-card">
+      <img class="cel-portrait" src="assets/portrait_3.png" alt="Thriving Centenarian at age 100">
+      <div class="modal-badge">Age 100 Reached · Centenarian Celebration!</div>
+      <h2 id="cel-archetype-title" style="margin:0 0 6px; font-size:28px; color:var(--sage-deep);">Centenarian Trailblazer</h2>
+      <p id="cel-archetype-sub" style="margin:0 0 12px; color:var(--ink-muted); font-size:15px;"></p>
+
+      <div class="cel-stats-grid">
+        <div class="cel-stat">
+          <div class="cel-stat-label">Active Healthspan Years</div>
+          <div id="cel-active-years" class="cel-stat-val">76 / 80</div>
+        </div>
+        <div class="cel-stat">
+          <div class="cel-stat-label">Curve Squareness</div>
+          <div id="cel-squareness" class="cel-stat-val">94%</div>
+        </div>
+        <div class="cel-stat">
+          <div class="cel-stat-label">Healthspan at Age 100</div>
+          <div id="cel-final-hs" class="cel-stat-val">82</div>
+        </div>
+        <div class="cel-stat">
+          <div class="cel-stat-label">Strategy Mix</div>
+          <div id="cel-pillars-biotech" class="cel-stat-val" style="font-size:14px; padding-top:4px;">18 Pillars · 4 Biotech</div>
+        </div>
+      </div>
+
+      <div style="text-align:left; font-family:'SpaceMono',monospace; font-size:11.5px; font-weight:700; color:var(--ink-muted); text-transform:uppercase;">
+        Key Habits &amp; Milestones Achieved
+      </div>
+      <div id="cel-badges" class="cel-badges"></div>
+
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        <button id="btn-celebrate-guide" type="button" class="btn-secondary">📖 Review Guide</button>
+        <button id="btn-play-again" type="button" class="btn-primary">Play Again ↻</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

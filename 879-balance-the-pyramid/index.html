@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Balance the Pyramid — Demographic Transition Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD Bar -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <span id="hud-nation" class="hud-nation">Savanna Republic</span>
+        <span id="hud-stage-pill" class="stage-pill stage-1">Stage 1: High Stationary</span>
+      </div>
+
+      <div class="hud-kpis">
+        <div class="kpi-chip" data-tooltip="fertility">
+          <span class="kpi-label">Fertility</span>
+          <span id="kpi-fertility" class="kpi-val mono">6.1</span>
+          <span class="kpi-unit">kids</span>
+        </div>
+        <div class="kpi-chip" data-tooltip="scurve">
+          <span class="kpi-label">Global Equiv</span>
+          <span id="kpi-global" class="kpi-val mono">2.6B</span>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-label">Stability</span>
+          <span id="kpi-stability" class="kpi-val mono">84%</span>
+        </div>
+        <div class="kpi-chip year-chip">
+          <span class="kpi-label">Year</span>
+          <span id="kpi-year" class="kpi-val mono">1950</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-play-pause" class="ctrl-btn primary" type="button" title="Play or Pause (Space)">Pause</button>
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button class="speed-btn active" data-speed="1" type="button">1x</button>
+          <button class="speed-btn" data-speed="2" type="button">2x</button>
+          <button class="speed-btn" data-speed="4" type="button">4x</button>
+        </div>
+        <button id="btn-step-decade" class="ctrl-btn accent" type="button" title="Jump forward 10 years (D)">+10 Yr</button>
+        <button id="btn-help" class="icon-btn" type="button" title="Open Tutorial">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)">🔊</button>
+      </div>
+    </header>
+
+    <!-- Docked Non-Occluding Interactive Onboarding Tutorial Bar -->
+    <aside id="tutorial-bar" class="tutorial-bar hidden" aria-label="Interactive Tutorial">
+      <img src="assets/advisor_portrait.png" alt="Dr. Maya" class="tut-avatar">
+      <div class="tut-copy">
+        <div class="tut-head">
+          <span id="tut-badge" class="wizard-badge">TUTORIAL 1 / 3</span>
+          <strong id="tut-title">Welcome, Global Demographer!</strong>
+        </div>
+        <p id="tut-body" class="tut-body"></p>
+      </div>
+      <div class="tut-actions">
+        <button id="tut-skip" class="ghost-btn compact-btn" type="button">Skip</button>
+        <button id="tut-next" class="cta-btn compact-btn" type="button">Next</button>
+      </div>
+    </aside>
+
+    <!-- Main 3-Column Infographic Dashboard -->
+    <main class="dashboard-grid">
+      <!-- Column 1: Animated Population Pyramid -->
+      <section id="panel-pyramid" class="card pyramid-card">
+        <div class="card-header">
+          <div class="card-title-row">
+            <h2>Population Pyramid</h2>
+            <button class="tip-btn" data-tooltip="pyramid" type="button" aria-label="About Population Pyramid">?</button>
+          </div>
+          <span id="pyramid-shape-badge" class="shape-badge">Wide Triangle</span>
+        </div>
+
+        <div class="pyramid-canvas-wrap">
+          <canvas id="pyramid-canvas"></canvas>
+        </div>
+
+        <div class="cohort-legend">
+          <div class="legend-item">
+            <span class="swatch youth"></span>
+            <span>Youth 0–14: <strong id="leg-youth" class="mono">44%</strong></span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch working"></span>
+            <span>Working 15–64: <strong id="leg-working" class="mono">52%</strong></span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch senior"></span>
+            <span>Seniors 65+: <strong id="leg-senior" class="mono">4%</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Column 2: Live S-Curve & Vital Rates + Real-World Demographer Toolkit -->
+      <section id="panel-charts" class="mid-column">
+        <div class="card charts-card">
+          <div class="card-header">
+            <div class="card-title-row">
+              <h2>S-Curve &amp; Vital Rates</h2>
+              <button class="tip-btn" data-tooltip="scurve" type="button" aria-label="About S-Curve">?</button>
+            </div>
+            <span id="growth-badge" class="growth-badge mono">+1.8%/yr</span>
+          </div>
+          <div class="charts-canvas-wrap">
+            <canvas id="charts-canvas"></canvas>
+          </div>
+        </div>
+
+        <div id="panel-toolkit" class="card toolkit-card">
+          <div class="card-header compact">
+            <div class="card-title-row">
+              <h2>Demographer Toolkit</h2>
+              <button class="tip-btn" data-tooltip="dependency" type="button" aria-label="About Forecasting Tools">?</button>
+            </div>
+            <span id="stage4-goal-badge" class="goal-badge">Goal: Reach Stage 4</span>
+          </div>
+
+          <div class="toolkit-grid">
+            <div class="tool-tile unlocked" data-tooltip="vital_rates">
+              <div class="tool-head">
+                <span class="tool-tag">Stage 1</span>
+                <span class="tool-name">Life Expectancy</span>
+              </div>
+              <div id="tool-life" class="tool-value mono">48 yrs</div>
+              <div id="tool-life-sub" class="tool-sub">Nation Pop: 42M</div>
+            </div>
+
+            <div id="tile-dependency" class="tool-tile locked" data-tooltip="dependency">
+              <div class="tool-head">
+                <span class="tool-tag">Stage 2</span>
+                <span class="tool-name">Youth Load</span>
+              </div>
+              <div id="tool-youth-dep" class="tool-value mono">Locked</div>
+              <div id="tool-youth-sub" class="tool-sub">Unlocks in Stage 2</div>
+            </div>
+
+            <div id="tile-dividend" class="tool-tile locked" data-tooltip="dividend">
+              <div class="tool-head">
+                <span class="tool-tag">Stage 3</span>
+                <span class="tool-name">Workforce</span>
+              </div>
+              <div id="tool-workforce" class="tool-value mono">Locked</div>
+              <div id="tool-workforce-sub" class="tool-sub">Unlocks in Stage 3</div>
+            </div>
+
+            <div id="tile-solvency" class="tool-tile locked" data-tooltip="solvency">
+              <div class="tool-head">
+                <span class="tool-tag">Stage 4</span>
+                <span class="tool-name">Pension Horizon</span>
+              </div>
+              <div id="tool-solvency" class="tool-value mono">Locked</div>
+              <div id="tool-solvency-sub" class="tool-sub">Unlocks in Stage 4</div>
+            </div>
+          </div>
+
+          <div id="stage4-progress-wrap" class="stage4-progress hidden">
+            <div class="progress-label-row">
+              <span>Stage 4 Stabilization Milestone</span>
+              <span id="stage4-years-text" class="mono">0.0 / 10 yrs</span>
+            </div>
+            <div class="progress-track">
+              <div id="stage4-progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Column 3: National Budget & Recovery Policies -->
+      <section id="panel-controls" class="card controls-card">
+        <div class="card-header">
+          <div class="card-title-row">
+            <h2>National Budget</h2>
+            <span class="budget-sum-pill mono">100%</span>
+          </div>
+          <div class="reserve-pill">
+            <span>Reserve:</span>
+            <strong id="val-reserve" class="mono">68%</strong>
+          </div>
+        </div>
+
+        <div class="sliders-list">
+          <!-- Healthcare -->
+          <div class="slider-row" data-pillar="healthcare">
+            <div class="slider-top">
+              <div class="slider-title">
+                <span class="dot teal"></span>
+                <span>Healthcare &amp; Child Survival</span>
+                <button class="tip-btn small" data-tooltip="healthcare" type="button">?</button>
+              </div>
+              <div class="slider-nums">
+                <span id="idx-healthcare" class="idx-tag">Score 22</span>
+                <strong id="val-healthcare" class="mono">30%</strong>
+              </div>
+            </div>
+            <div class="slider-input-wrap">
+              <button class="nudge-btn" data-nudge="healthcare" data-delta="-5" type="button" aria-label="Decrease Healthcare">−</button>
+              <input id="slider-healthcare" class="pillar-slider teal" type="range" min="5" max="70" value="30">
+              <button class="nudge-btn" data-nudge="healthcare" data-delta="5" type="button" aria-label="Increase Healthcare">+</button>
+            </div>
+          </div>
+
+          <!-- Education -->
+          <div class="slider-row" data-pillar="education">
+            <div class="slider-top">
+              <div class="slider-title">
+                <span class="dot amber"></span>
+                <span>Education &amp; Women's Access</span>
+                <button class="tip-btn small" data-tooltip="education" type="button">?</button>
+              </div>
+              <div class="slider-nums">
+                <span id="idx-education" class="idx-tag">Score 18</span>
+                <strong id="val-education" class="mono">25%</strong>
+              </div>
+            </div>
+            <div class="slider-input-wrap">
+              <button class="nudge-btn" data-nudge="education" data-delta="-5" type="button" aria-label="Decrease Education">−</button>
+              <input id="slider-education" class="pillar-slider amber" type="range" min="5" max="70" value="25">
+              <button class="nudge-btn" data-nudge="education" data-delta="5" type="button" aria-label="Increase Education">+</button>
+            </div>
+          </div>
+
+          <!-- Pensions -->
+          <div class="slider-row" data-pillar="pensions">
+            <div class="slider-top">
+              <div class="slider-title">
+                <span class="dot indigo"></span>
+                <span>Senior Pensions &amp; Care</span>
+                <button class="tip-btn small" data-tooltip="pensions" type="button">?</button>
+              </div>
+              <div class="slider-nums">
+                <span id="idx-pensions" class="idx-tag">Score 45</span>
+                <strong id="val-pensions" class="mono">15%</strong>
+              </div>
+            </div>
+            <div class="slider-input-wrap">
+              <button class="nudge-btn" data-nudge="pensions" data-delta="-5" type="button" aria-label="Decrease Pensions">−</button>
+              <input id="slider-pensions" class="pillar-slider indigo" type="range" min="5" max="70" value="15">
+              <button class="nudge-btn" data-nudge="pensions" data-delta="5" type="button" aria-label="Increase Pensions">+</button>
+            </div>
+          </div>
+
+          <!-- Economy -->
+          <div class="slider-row" data-pillar="economy">
+            <div class="slider-top">
+              <div class="slider-title">
+                <span class="dot blue"></span>
+                <span>Economy &amp; Infrastructure</span>
+                <button class="tip-btn small" data-tooltip="economy" type="button">?</button>
+              </div>
+              <div class="slider-nums">
+                <span id="idx-economy" class="idx-tag">Score 24</span>
+                <strong id="val-economy" class="mono">30%</strong>
+              </div>
+            </div>
+            <div class="slider-input-wrap">
+              <button class="nudge-btn" data-nudge="economy" data-delta="-5" type="button" aria-label="Decrease Economy">−</button>
+              <input id="slider-economy" class="pillar-slider blue" type="range" min="5" max="70" value="30">
+              <button class="nudge-btn" data-nudge="economy" data-delta="5" type="button" aria-label="Increase Economy">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Strain Meters -->
+        <div class="strain-section">
+          <div class="strain-item">
+            <div class="strain-label">
+              <span>School Strain</span>
+              <span id="val-school-strain" class="mono">10%</span>
+            </div>
+            <div class="mini-track">
+              <div id="bar-school-strain" class="mini-fill amber" style="width: 10%"></div>
+            </div>
+          </div>
+          <div class="strain-item">
+            <div class="strain-label">
+              <span>Pension Strain</span>
+              <span id="val-pension-strain" class="mono">8%</span>
+            </div>
+            <div class="mini-track">
+              <div id="bar-pension-strain" class="mini-fill indigo" style="width: 8%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recovery & Squeeze Actions -->
+        <div class="actions-section">
+          <div class="actions-header">
+            <span>Budget Squeeze Recovery Tools</span>
+          </div>
+          <div class="actions-grid">
+            <button id="btn-core-schools" class="policy-btn" data-tooltip="core_schools" type="button">
+              <span class="policy-title">Core Schools</span>
+              <span id="status-core-schools" class="policy-sub">Off</span>
+            </button>
+            <button id="btn-catch-up" class="policy-btn" data-tooltip="catch_up" type="button">
+              <span class="policy-title">Catch-Up Grants</span>
+              <span id="status-catch-up" class="policy-sub">Ready</span>
+            </button>
+            <button id="btn-student-support" class="policy-btn" data-tooltip="student_support" type="button">
+              <span class="policy-title">Student Support</span>
+              <span id="status-student-support" class="policy-sub">Ready</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay" class="overlay-backdrop">
+      <div class="title-modal">
+        <div class="title-hero">
+          <img src="assets/nation_globe.png" alt="Balance the Pyramid Emblem" class="title-emblem">
+          <div class="title-text">
+            <span class="eyebrow">4-Stage Demographic Transition Simulator</span>
+            <h1>Balance the Pyramid</h1>
+            <p class="title-desc">
+              Guide a nation from 6 kids per family down to ~2 as healthcare, women’s education, and pensions transform the population pyramid—and discover why global population peaks near 10 billion.
+            </p>
+          </div>
+        </div>
+
+        <div class="nation-picker-label">Choose a Starting Nation Profile:</div>
+        <div id="nation-cards" class="nation-cards"></div>
+
+        <div class="title-footer">
+          <button id="start-btn" class="cta-btn" type="button">Start Simulation</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Onboarding Tutorial & Stage Wizard Modal -->
+    <div id="wizard-overlay" class="overlay-backdrop hidden">
+      <div class="wizard-modal">
+        <div class="wizard-portrait-col">
+          <img src="assets/advisor_portrait.png" alt="Dr. Maya, Global Demographer" class="advisor-img">
+          <span class="advisor-name">Dr. Maya</span>
+          <span class="advisor-role">Global Demographer</span>
+        </div>
+        <div class="wizard-content">
+          <span id="wizard-badge" class="wizard-badge">TUTORIAL 1 / 3</span>
+          <h3 id="wizard-title">Welcome, Global Demographer!</h3>
+          <p id="wizard-body" class="wizard-body"></p>
+          <div id="wizard-callout" class="wizard-callout hidden">
+            <strong id="wizard-takeaway"></strong>
+            <span id="wizard-tip"></span>
+          </div>
+          <div class="wizard-actions">
+            <button id="wizard-skip" class="ghost-btn hidden" type="button">Skip Tutorial</button>
+            <button id="wizard-next" class="cta-btn small" type="button">Next</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Summary Report Modal -->
+    <div id="end-overlay" class="overlay-backdrop hidden">
+      <div class="end-modal">
+        <img src="assets/nation_globe.png" alt="Stabilization Emblem" class="end-emblem">
+        <span id="end-badge" class="wizard-badge teal">MILESTONE ACHIEVED</span>
+        <h2 id="end-title">10 Billion Peak &amp; Stabilization!</h2>
+        <p id="end-desc" class="end-desc"></p>
+
+        <div id="end-stats" class="end-stats-grid"></div>
+
+        <div class="end-actions">
+          <button id="btn-replay" class="cta-btn small" type="button">Play Again</button>
+          <button id="btn-choose-nation" class="ghost-btn" type="button">Choose Another Nation</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Accessible Glossary Tooltip Popover -->
+    <div id="tooltip-popover" class="tooltip-popover hidden" role="tooltip">
+      <strong id="tooltip-title"></strong>
+      <p id="tooltip-text"></p>
+    </div>
+
+    <!-- Brief Toast Feedback -->
+    <div id="toast-banner" class="toast-banner hidden"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

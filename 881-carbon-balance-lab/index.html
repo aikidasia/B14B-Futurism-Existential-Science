@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Carbon Balance Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(15, 28, 42, 0.88);
+      --bg-panel-solid: #0f1c2a;
+      --bg-card: rgba(20, 38, 56, 0.92);
+      --border-teal: rgba(45, 212, 191, 0.42);
+      --teal: #14b8a6;
+      --teal-bright: #2dd4bf;
+      --emerald: #22c55e;
+      --amber: #f59e0b;
+      --coral: #f43f5e;
+      --sky: #38bdf8;
+      --text-main: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-body: 'VarelaRound', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #132636;
+      color: var(--text-main);
+      font-family: var(--font-body);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Full-viewport non-blocking HUD root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 45%, rgba(15, 32, 48, 0.55) 0%, rgba(10, 22, 34, 0.84) 100%);
+      z-index: 40;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      background: rgba(13, 28, 43, 0.94);
+      border: 2px solid var(--teal-bright);
+      border-radius: 20px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 30px rgba(20, 184, 166, 0.22);
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--teal-bright);
+      background: rgba(20, 184, 166, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px 0;
+      font-family: var(--font-display);
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.1;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(20, 184, 166, 0.35);
+    }
+
+    .title-subtitle {
+      margin: 0 0 18px 0;
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .title-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .title-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-size: 13px;
+      line-height: 1.25;
+      color: #e2e8f0;
+    }
+
+    .title-pill strong {
+      display: block;
+      font-family: var(--font-display);
+      color: var(--teal-bright);
+      font-size: 15px;
+      margin-bottom: 2px;
+    }
+
+    .btn-primary {
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.6px;
+      color: #06211e;
+      background: linear-gradient(135deg, #2dd4bf 0%, #14b8a6 100%);
+      border: none;
+      border-radius: 12px;
+      padding: 13px 28px;
+      min-height: 48px;
+      box-shadow: 0 6px 18px rgba(20, 184, 166, 0.4);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--text-main);
+      background: rgba(30, 52, 74, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 9px 14px;
+      min-height: 40px;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(45, 75, 105, 0.95);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    .title-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-skip-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 13px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 6px 10px;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .stat-chip {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-teal);
+      border-radius: 12px;
+      padding: 6px 11px;
+      min-width: 108px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    .stat-chip.warn {
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
+
+    .stat-chip.danger {
+      border-color: var(--coral);
+      background: rgba(65, 16, 30, 0.92);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.45);
+    }
+
+    .stat-chip.good {
+      border-color: var(--emerald);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.32);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 17px;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .mini-bar {
+      height: 5px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--text-main);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-teal);
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-height: 40px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Status Alert Banner (Short Circuit / Permit Freeze / Net Zero Hold) */
+    #status-banner {
+      margin: 6px auto 0 auto;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.4px;
+      text-align: center;
+      pointer-events: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+      max-width: min(92vw, 620px);
+    }
+
+    #status-banner.alert-danger {
+      background: rgba(159, 18, 57, 0.94);
+      border: 1px solid #fda4af;
+      color: #fff1f2;
+    }
+
+    #status-banner.alert-warn {
+      background: rgba(146, 64, 14, 0.94);
+      border: 1px solid #fcd34d;
+      color: #fef3c7;
+    }
+
+    #status-banner.alert-good {
+      background: rgba(6, 95, 70, 0.94);
+      border: 1px solid #6ee7b7;
+      color: #ecfdf5;
+    }
+
+    /* Bottom Engineering Deck */
+    #bottom-deck {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 2px 2px;
+      scrollbar-width: thin;
+      justify-content: center;
+    }
+
+    .method-card {
+      flex: 1 1 180px;
+      max-width: 235px;
+      min-width: 162px;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(148, 163, 184, 0.3);
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+
+    .method-card.tutorial-highlight {
+      border-color: #fde047 !important;
+      box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.45), 0 0 22px rgba(253, 224, 71, 0.55);
+      transform: translateY(-3px);
+    }
+
+    .method-card.locked {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    .method-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .method-name {
+      font-family: var(--font-display);
+      font-size: 14px;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .method-count {
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--teal-bright);
+      white-space: nowrap;
+    }
+
+    .method-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    /* Thermodynamic Cost Bars */
+    .thermo-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(9, 18, 28, 0.55);
+      border-radius: 8px;
+      padding: 5px 7px;
+    }
+
+    .thermo-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .thermo-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+
+    .thermo-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .thermo-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .method-controls {
+      display: flex;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .build-btn {
+      flex: 1;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: #06211e;
+      background: linear-gradient(135deg, #2dd4bf 0%, #14b8a6 100%);
+      border: none;
+      border-radius: 9px;
+      padding: 7px 8px;
+      min-height: 38px;
+      transition: filter 0.12s ease, transform 0.1s ease;
+    }
+
+    .build-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .build-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .build-btn:disabled {
+      cursor: not-allowed;
+      background: rgba(71, 85, 105, 0.7);
+      color: #94a3b8;
+    }
+
+    .refund-btn {
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: #e2e8f0;
+      background: rgba(51, 65, 85, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 9px;
+      min-width: 38px;
+      min-height: 38px;
+      padding: 0 8px;
+    }
+
+    .refund-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Interactive Tutorial Wizard Floating Card */
+    #tutorial-card {
+      position: fixed;
+      top: 78px;
+      right: 16px;
+      width: min(370px, calc(100vw - 32px));
+      background: rgba(13, 30, 46, 0.96);
+      border: 2px solid #fde047;
+      border-radius: 16px;
+      padding: 14px 16px;
+      pointer-events: auto;
+      z-index: 30;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 20px rgba(253, 224, 71, 0.2);
+    }
+
+    .tut-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .tut-step-badge {
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: #fde047;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .tut-title {
+      margin: 0 0 6px 0;
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: #ffffff;
+    }
+
+    .tut-body {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .tut-action-hint {
+      font-size: 13px;
+      color: #fde047;
+      background: rgba(253, 224, 71, 0.12);
+      border: 1px solid rgba(253, 224, 71, 0.35);
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+    }
+
+    .tut-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Concept Pop-up & Glossary & End-of-Run Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 17, 27, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      z-index: 50;
+    }
+
+    .modal-box {
+      width: min(500px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      background: #0f2031;
+      border: 2px solid var(--teal-bright);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-box.modal-warn {
+      border-color: var(--amber);
+    }
+
+    .modal-box.modal-danger {
+      border-color: var(--coral);
+    }
+
+    .modal-box.modal-good {
+      border-color: var(--emerald);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--teal-bright);
+      margin-bottom: 4px;
+    }
+
+    .modal-box h2 {
+      margin: 0 0 10px 0;
+      font-family: var(--font-display);
+      font-size: 24px;
+      color: #ffffff;
+    }
+
+    .modal-box p {
+      margin: 0 0 12px 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .modal-callout {
+      background: rgba(20, 184, 166, 0.12);
+      border-left: 4px solid var(--teal-bright);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #f1f5f9;
+      margin-bottom: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px 0;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-term {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--teal-bright);
+      margin-bottom: 3px;
+    }
+
+    .glossary-def {
+      font-size: 14px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .report-stat {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .report-stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .report-stat-val {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--teal-bright);
+      margin-top: 2px;
+    }
+
+    /* Responsive adjustments for editor pane, landscape phones, and portrait phones */
+    @media (max-width: 900px) {
+      .stat-chip {
+        min-width: 88px;
+        padding: 5px 8px;
+      }
+      .stat-val {
+        font-size: 15px;
+      }
+      #bottom-deck {
+        justify-content: flex-start;
+      }
+      .method-card {
+        min-width: 156px;
+        flex: 0 0 162px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      .title-highlights {
+        grid-template-columns: 1fr;
+      }
+      .stat-chip {
+        min-width: 78px;
+        padding: 4px 7px;
+      }
+      .stat-label {
+        font-size: 10px;
+      }
+      .stat-val {
+        font-size: 14px;
+      }
+      .build-btn, .refund-btn, .icon-btn {
+        min-height: 44px;
+      }
+      #tutorial-card {
+        top: auto;
+        bottom: 185px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Compact landscape phone layout */
+      .stat-chip {
+        padding: 3px 7px;
+      }
+      .stat-val {
+        font-size: 14px;
+      }
+      .method-card {
+        padding: 5px 8px;
+        gap: 3px;
+        min-width: 148px;
+      }
+      .method-tag {
+        display: none;
+      }
+      .thermo-bars {
+        padding: 3px 5px;
+      }
+      .build-btn, .refund-btn {
+        min-height: 34px;
+        padding: 4px 6px;
+      }
+      #tutorial-card {
+        top: 52px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+        padding: 7px 12px;
+      }
+      .tut-header {
+        margin-bottom: 2px;
+      }
+      .tut-title {
+        font-size: 14px;
+        margin-bottom: 3px;
+      }
+      .tut-body {
+        font-size: 12px;
+        line-height: 1.3;
+        margin-bottom: 6px;
+      }
+      .tut-action-hint {
+        font-size: 11px;
+        padding: 3px 8px;
+        margin-bottom: 6px;
+      }
+      #btn-tut-next {
+        min-height: 30px !important;
+        padding: 4px 14px !important;
+        font-size: 12px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">K-12 Climate Engineering Lab</div>
+      <h1>Carbon Balance Lab</h1>
+      <p class="title-subtitle">
+        Balance the climate fulcrum to reach <strong>Net Zero</strong>! Compare real thermodynamic energy costs and save Direct Air Capture for the final 10% of emissions.
+      </p>
+      <div class="title-highlights">
+        <div class="title-pill"><strong>$30/t</strong>Prevent First</div>
+        <div class="title-pill"><strong>420 ppm</strong>Thin-Air Reality</div>
+        <div class="title-pill"><strong>20x Energy</strong>DAC vs. Source</div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-game" class="btn-primary">Start Guided Lab</button>
+        <button id="btn-quick-start" class="title-skip-btn">Skip Tutorial &amp; Play Freeform</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-root" class="hidden">
+    <div>
+      <div id="top-hud">
+        <div class="hud-stats">
+          <div id="chip-netco2" class="stat-chip">
+            <div class="stat-label"><span>Net CO2</span><span id="lbl-phase">Bulk</span></div>
+            <div id="val-netco2" class="stat-val">+100 Mt</div>
+          </div>
+          <div id="chip-power" class="stat-chip">
+            <div class="stat-label"><span>Clean Grid</span><span id="lbl-power-status">OK</span></div>
+            <div id="val-power" class="stat-val">0 / 18 MW</div>
+            <div class="mini-bar"><div id="bar-power" class="mini-bar-fill" style="width: 0%; background: #2dd4bf;"></div></div>
+          </div>
+          <div id="chip-budget" class="stat-chip">
+            <div class="stat-label"><span>Budget</span><span id="lbl-grant">+$45M</span></div>
+            <div id="val-budget" class="stat-val">$320M</div>
+            <div class="mini-bar"><div id="bar-grant" class="mini-bar-fill" style="width: 0%; background: #38bdf8;"></div></div>
+          </div>
+          <div id="chip-trust" class="stat-chip">
+            <div class="stat-label"><span>Trust</span><span id="lbl-trust-status">Good</span></div>
+            <div id="val-trust" class="stat-val">75%</div>
+            <div class="mini-bar"><div id="bar-trust" class="mini-bar-fill" style="width: 75%; background: #22c55e;"></div></div>
+          </div>
+          <div id="chip-year" class="stat-chip">
+            <div class="stat-label"><span>Target</span><span>2050</span></div>
+            <div id="val-year" class="stat-val">Year 2026</div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-vocab" class="icon-btn" title="K-12 Science Glossary">Vocab</button>
+          <button id="btn-mute" class="icon-btn" title="Toggle Sound">Sound: On</button>
+        </div>
+      </div>
+      <div id="status-banner" class="hidden"></div>
+    </div>
+
+    <!-- Bottom Engineering Cards -->
+    <div id="bottom-deck"></div>
+  </div>
+
+  <!-- Interactive Tutorial Wizard -->
+  <div id="tutorial-card" class="hidden">
+    <div class="tut-header">
+      <span id="tut-step-badge" class="tut-step-badge">Step 1 of 5</span>
+      <button id="btn-tut-skip" class="title-skip-btn" style="padding: 2px 6px;">Skip</button>
+    </div>
+    <h3 id="tut-title" class="tut-title">Welcome, Engineer!</h3>
+    <p id="tut-body" class="tut-body"></p>
+    <div id="tut-action-hint" class="tut-action-hint hidden"></div>
+    <div class="tut-footer">
+      <span style="font-size: 12px; color: #94a3b8;">Guided Lab</span>
+      <button id="btn-tut-next" class="btn-primary" style="font-size: 14px; padding: 8px 18px; min-height: 38px;">Next</button>
+    </div>
+  </div>
+
+  <!-- Contextual Concept Pop-up Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div id="concept-box" class="modal-box">
+      <div id="concept-kicker" class="modal-kicker">Engineering Insight</div>
+      <h2 id="concept-title">Concept Title</h2>
+      <p id="concept-body"></p>
+      <div id="concept-callout" class="modal-callout"></div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="btn-primary" style="font-size: 15px; padding: 10px 22px; min-height: 44px;">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-kicker">K-12 Climate Vocabulary</div>
+      <h2>Plain-English Science Guide</h2>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-footer">
+        <button id="btn-glossary-close" class="btn-primary" style="font-size: 15px; padding: 10px 22px; min-height: 44px;">Back to Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-Run Report Modal (Victory or 2050 Deadline) -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div id="end-box" class="modal-box">
+      <div id="end-kicker" class="modal-kicker">Mission Complete</div>
+      <h2 id="end-title">Net Zero Achieved!</h2>
+      <p id="end-summary"></p>
+      <div id="end-stats" class="report-grid"></div>
+      <div id="end-takeaway" class="modal-callout"></div>
+      <div class="modal-footer">
+        <button id="btn-play-again" class="btn-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

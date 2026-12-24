@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>15-Minute Metro</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(252, 249, 241, 0.94);
+      --bg-panel-dark: rgba(21, 44, 51, 0.92);
+      --border-warm: rgba(24, 65, 74, 0.22);
+      --ink-dark: #153139;
+      --ink-muted: #45656e;
+      --accent-teal: #0f9d8c;
+      --accent-emerald: #1aa567;
+      --accent-coral: #e8684a;
+      --accent-amber: #f2a93b;
+      --accent-red: #d94343;
+      --shadow-soft: 0 8px 24px rgba(13, 38, 45, 0.18);
+      --font-display: 'LilitaOne', 'Trebuchet MS', sans-serif;
+      --font-body: 'VarelaRound', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #b8e6ea 0%, #dff4ed 58%, #cde8d5 100%);
+      font-family: var(--font-body);
+      color: var(--ink-dark);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Green flash screen-edge shimmer */
+    #eco-shimmer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      box-shadow: inset 0 0 70px 18px rgba(26, 209, 130, 0.65),
+                  inset 0 0 18px 6px rgba(15, 190, 145, 0.75);
+      transition: opacity 0.18s ease-out;
+    }
+
+    #eco-shimmer.active {
+      opacity: 1;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD BAR */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .metrics-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .metric-pill {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      min-width: 108px;
+      backdrop-filter: blur(6px);
+    }
+
+    .metric-pill.carbon-good {
+      border-color: var(--accent-emerald);
+      background: rgba(235, 253, 243, 0.96);
+    }
+
+    .metric-pill.carbon-bad {
+      border-color: var(--accent-coral);
+      background: rgba(255, 245, 240, 0.96);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink-muted);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .metric-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .metric-value {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1.1;
+      color: var(--ink-dark);
+    }
+
+    .metric-goal {
+      font-size: 11px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-warm);
+      border-radius: 12px;
+      color: var(--ink-dark);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: #ffffff;
+      border-color: var(--accent-teal);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      background: var(--accent-teal);
+      color: #ffffff;
+      border-color: #0b7a6d;
+    }
+
+    /* MIDDLE CONTEXTUAL BANNERS (Tutorial + Gridlock Alert) */
+    #mid-banners {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      margin-bottom: auto;
+      width: 100%;
+    }
+
+    #tutorial-banner {
+      pointer-events: auto;
+      background: var(--bg-panel-dark);
+      color: #f6faf8;
+      border: 2px solid rgba(58, 224, 180, 0.7);
+      border-radius: 16px;
+      padding: 10px 16px;
+      max-width: 620px;
+      width: fit-content;
+      box-shadow: 0 10px 28px rgba(10, 31, 38, 0.34);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tut-badge {
+      background: var(--accent-teal);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .tut-text {
+      flex: 1;
+      min-width: 200px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .tut-text strong {
+      color: #7ef2d4;
+    }
+
+    .tut-btns {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #1fc19a 0%, #0f9678 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 9px 16px;
+      min-height: 44px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0a6853, 0 6px 16px rgba(10, 74, 60, 0.25);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #0a6853;
+    }
+
+    .btn-secondary {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.16);
+      color: #e8f6f2;
+      border: 1.5px solid rgba(255, 255, 255, 0.34);
+      border-radius: 10px;
+      padding: 7px 12px;
+      min-height: 38px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    #gridlock-banner {
+      pointer-events: auto;
+      background: rgba(186, 38, 38, 0.95);
+      color: #fff6f4;
+      border: 2px solid #ffb3a1;
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: 0 8px 24px rgba(155, 24, 24, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      max-width: 560px;
+      animation: pulseAlert 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseAlert {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    /* BOTTOM TOOL PALETTE */
+    #bottom-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #tile-hint {
+      background: rgba(21, 44, 51, 0.86);
+      color: #f4faf8;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      max-width: 92vw;
+    }
+
+    #tool-palette {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-warm);
+      border-radius: 18px;
+      padding: 7px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+      justify-content: center;
+      flex-wrap: wrap;
+      max-width: 100%;
+      backdrop-filter: blur(8px);
+    }
+
+    .tool-btn {
+      pointer-events: auto;
+      background: #ffffff;
+      border: 2px solid rgba(24, 65, 74, 0.16);
+      border-radius: 13px;
+      padding: 6px 10px;
+      min-width: 82px;
+      min-height: 54px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--ink-dark);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--accent-teal);
+      transform: translateY(-2px);
+    }
+
+    .tool-btn.selected {
+      background: linear-gradient(180deg, #e3fbf4 0%, #c8f3e6 100%);
+      border-color: var(--accent-teal);
+      box-shadow: 0 0 0 2px rgba(15, 157, 140, 0.28);
+    }
+
+    .tool-btn.disabled {
+      opacity: 0.52;
+    }
+
+    .tool-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .tool-name {
+      font-weight: 700;
+      font-size: 12px;
+      line-height: 1.15;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .tool-cost {
+      font-size: 11px;
+      color: var(--accent-teal);
+      font-weight: 700;
+    }
+
+    /* OVERLAY MODALS (Title, Concept Card, Field Guide, Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 38, 44, 0.48);
+      backdrop-filter: blur(4px);
+      pointer-events: auto;
+    }
+
+    #title-screen {
+      background: radial-gradient(circle at 50% 42%, rgba(20, 56, 62, 0.24) 0%, rgba(14, 38, 44, 0.56) 100%);
+    }
+
+    .title-card {
+      background: rgba(253, 250, 242, 0.96);
+      border: 3px solid #167c70;
+      border-radius: 24px;
+      padding: 26px 28px;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(10, 36, 42, 0.34);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      background: #e1f8f1;
+      color: #0d7b6a;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 6vw, 48px);
+      line-height: 1.04;
+      color: #133942;
+      margin: 0 0 10px 0;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.48;
+      color: #365760;
+      margin: 0 0 18px 0;
+    }
+
+    .title-goals {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .goal-chip {
+      background: #f2f8f5;
+      border: 1.5px solid rgba(15, 157, 140, 0.25);
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-size: 12px;
+      line-height: 1.25;
+      color: #1c444d;
+    }
+
+    .goal-chip strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: #0e8875;
+      margin-bottom: 2px;
+    }
+
+    .title-cta {
+      width: 100%;
+      font-size: 20px;
+      padding: 13px 22px;
+    }
+
+    .title-controls-hint {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: #54727a;
+    }
+
+    /* EDUCATIONAL CONCEPT POP-UP CARD */
+    .edu-card {
+      background: #fcfaf2;
+      border: 3px solid var(--accent-teal);
+      border-radius: 22px;
+      padding: 22px 24px;
+      max-width: 490px;
+      width: 100%;
+      box-shadow: 0 18px 46px rgba(10, 34, 40, 0.36);
+      max-height: 88dvh;
+      overflow-y: auto;
+    }
+
+    .edu-tag {
+      display: inline-block;
+      background: #def8ef;
+      color: #0c7c69;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .edu-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      color: #133942;
+      margin: 0 0 10px 0;
+    }
+
+    .edu-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #294952;
+      margin: 0 0 14px 0;
+    }
+
+    .edu-realworld {
+      background: #edf7f4;
+      border-left: 4px solid var(--accent-emerald);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #1e4740;
+      margin-bottom: 18px;
+    }
+
+    .edu-realworld strong {
+      display: block;
+      color: #0c7457;
+      margin-bottom: 3px;
+    }
+
+    .edu-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* FIELD GUIDE LIST */
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px 0;
+    }
+
+    .guide-item {
+      background: #f3f9f6;
+      border: 1.5px solid rgba(20, 88, 78, 0.16);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .guide-item h4 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      margin: 0 0 4px 0;
+      color: #0f6f61;
+    }
+
+    .guide-item p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #2c4c55;
+    }
+
+    /* MILESTONE TOAST */
+    #milestone-toast {
+      position: fixed;
+      top: 84px;
+      right: 16px;
+      z-index: 35;
+      background: linear-gradient(135deg, #118a74 0%, #1ba96d 100%);
+      color: #ffffff;
+      border: 2px solid #b8f7dd;
+      border-radius: 16px;
+      padding: 11px 16px;
+      max-width: 310px;
+      box-shadow: 0 10px 26px rgba(11, 74, 59, 0.35);
+      pointer-events: none;
+      transform: translateY(-10px);
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #milestone-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #milestone-toast strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 16px;
+      margin-bottom: 2px;
+    }
+
+    /* RESPONSIVE MOBILE ADJUSTMENTS */
+    @media (max-width: 720px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+
+      .metric-pill {
+        min-width: 78px;
+        padding: 4px 8px;
+        border-radius: 11px;
+      }
+
+      .metric-label {
+        font-size: 10px;
+      }
+
+      .metric-value {
+        font-size: 16px;
+      }
+
+      .metric-goal {
+        display: none;
+      }
+
+      .tool-btn {
+        min-width: 58px;
+        min-height: 48px;
+        padding: 5px 6px;
+      }
+
+      .tool-name {
+        font-size: 11px;
+      }
+
+      .tool-icon {
+        font-size: 16px;
+      }
+
+      .title-card {
+        padding: 18px 16px;
+      }
+
+      .title-goals {
+        grid-template-columns: 1fr;
+      }
+
+      #tutorial-banner {
+        padding: 8px 12px;
+        gap: 8px;
+      }
+
+      .tut-text {
+        font-size: 13px;
+      }
+    }
+
+    /* Landscape short phone */
+    @media (max-height: 440px) {
+      .metric-pill {
+        padding: 3px 8px;
+        min-width: 74px;
+      }
+      .metric-value {
+        font-size: 15px;
+      }
+      #tool-palette {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      .tool-btn {
+        min-height: 44px;
+        min-width: 0;
+        padding: 3px 7px;
+        flex-direction: row;
+        gap: 4px;
+      }
+      .tool-cost {
+        font-size: 10px;
+      }
+      #tile-hint {
+        display: none;
+      }
+      #tutorial-banner {
+        padding: 5px 10px;
+        font-size: 12.5px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="eco-shimmer"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <header id="top-hud" class="hidden">
+      <div class="metrics-strip">
+        <div class="metric-pill carbon-bad" id="pill-carbon" title="Per-capita carbon emissions (Goal: 3.8t or lower)">
+          <span class="metric-label">Carbon / Person</span>
+          <div class="metric-value-row">
+            <span class="metric-value" id="val-carbon">11.8t</span>
+            <span class="metric-goal">Goal ≤3.8t</span>
+          </div>
+        </div>
+        <div class="metric-pill" id="pill-livability" title="Health &amp; Creativity Livability Score (Goal: 78+)">
+          <span class="metric-label">Livability</span>
+          <div class="metric-value-row">
+            <span class="metric-value" id="val-livability">34</span>
+            <span class="metric-goal">Goal 78+</span>
+          </div>
+        </div>
+        <div class="metric-pill" id="pill-walkshed" title="Population &amp; 15-Minute Walkshed Coverage (Goal: 70%+)">
+          <span class="metric-label">15-Min Walkshed</span>
+          <div class="metric-value-row">
+            <span class="metric-value" id="val-walkshed">14%</span>
+            <span class="metric-goal" id="val-pop">Pop 120</span>
+          </div>
+        </div>
+        <div class="metric-pill" id="pill-budget" title="Civic Points earned over time and from milestones">
+          <span class="metric-label">Civic Points</span>
+          <div class="metric-value-row">
+            <span class="metric-value" id="val-budget">220</span>
+            <span class="metric-goal" id="val-income">+12/5s</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-overlay" title="Toggle 15-Min Walkshed / Carbon Overlay">Overlay: Off</button>
+        <button class="icon-btn" id="btn-guide" title="Urban Design Field Guide">Field Guide</button>
+        <button class="icon-btn" id="btn-mute" title="Mute / Unmute Audio">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- Middle Banners -->
+    <div id="mid-banners">
+      <div id="tutorial-banner" class="hidden">
+        <span class="tut-badge" id="tut-step-badge">Step 1 / 4</span>
+        <div class="tut-text" id="tut-text"></div>
+        <div class="tut-btns">
+          <button class="btn-primary hidden" id="btn-tut-next">Next</button>
+          <button class="btn-secondary" id="btn-tut-skip">Skip</button>
+        </div>
+      </div>
+
+      <div id="gridlock-banner" class="hidden">
+        <span>🚨</span>
+        <div id="gridlock-text"><strong>Morning Gridlock!</strong> Convert jammed roads to Bike Lanes or Tram Lines!</div>
+        <button class="btn-secondary" id="btn-focus-jam">Focus</button>
+      </div>
+    </div>
+
+    <!-- Bottom Tool Palette -->
+    <footer id="bottom-bar" class="hidden">
+      <div id="tile-hint">Select a tool below, then click or tap a tile to redesign your city.</div>
+      <div id="tool-palette" role="toolbar" aria-label="Urban Design Tools">
+        <button class="tool-btn selected" data-tool="tram_station">
+          <span class="tool-icon">🚉</span>
+          <span class="tool-name">Tram Station</span>
+          <span class="tool-cost">55 CP</span>
+        </button>
+        <button class="tool-btn" data-tool="tram_track">
+          <span class="tool-icon">🚋</span>
+          <span class="tool-name">Tram Line</span>
+          <span class="tool-cost">25 CP</span>
+        </button>
+        <button class="tool-btn" data-tool="mixed_use">
+          <span class="tool-icon">🏢</span>
+          <span class="tool-name">Mixed-Use</span>
+          <span class="tool-cost">45 CP</span>
+        </button>
+        <button class="tool-btn" data-tool="bike_lane">
+          <span class="tool-icon">🚲</span>
+          <span class="tool-name">Bike Lane</span>
+          <span class="tool-cost">20 CP</span>
+        </button>
+        <button class="tool-btn" data-tool="pocket_park">
+          <span class="tool-icon">🌳</span>
+          <span class="tool-name">Pocket Park</span>
+          <span class="tool-cost">30 CP</span>
+        </button>
+        <button class="tool-btn" data-tool="demolish">
+          <span class="tool-icon">🧹</span>
+          <span class="tool-name">Clear</span>
+          <span class="tool-cost">5 CP</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Milestone Toast -->
+  <div id="milestone-toast">
+    <strong id="toast-title">Milestone Unlocked!</strong>
+    <span id="toast-body">+120 Civic Points</span>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen" class="modal-backdrop">
+    <div class="title-card">
+      <div class="title-kicker">Sustainable Urban Design Sim</div>
+      <h1 class="title-heading">15-Minute Metro</h1>
+      <p class="title-sub">
+        Transform a congested, car-dependent suburban grid into a vibrant, leafy 15-minute city.
+        Connect electric trams, bike lanes, rooftop-garden housing, and shade parks to cut carbon per person and spark livability!
+      </p>
+      <div class="title-goals">
+        <div class="goal-chip"><strong>≤ 3.8t CO₂</strong>Cut carbon per person</div>
+        <div class="goal-chip"><strong>78+ Score</strong>Boost health &amp; creativity</div>
+        <div class="goal-chip"><strong>70%+ Walk</strong>15-minute transit access</div>
+      </div>
+      <button id="btn-start" class="btn-primary title-cta" disabled>Loading City…</button>
+      <div class="title-controls-hint" id="title-controls-hint">
+        Click tiles to build · Drag or WASD to pan · Scroll to zoom
+      </div>
+    </div>
+  </div>
+
+  <!-- Educational Pop-up Concept Card -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="edu-card">
+      <div class="edu-tag" id="concept-tag">Urban Planning Concept</div>
+      <h2 class="edu-title" id="concept-title">15-Minute Walkshed</h2>
+      <p class="edu-body" id="concept-body"></p>
+      <div class="edu-realworld">
+        <strong>Real-World Connection</strong>
+        <span id="concept-realworld"></span>
+      </div>
+      <div class="edu-actions">
+        <button class="btn-primary" id="btn-concept-ok">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Guide Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden">
+    <div class="edu-card">
+      <div class="edu-tag">K-12 Urbanist Handbook</div>
+      <h2 class="edu-title">15-Minute City Field Guide</h2>
+      <div class="guide-list" id="guide-list"></div>
+      <div class="edu-actions">
+        <button class="btn-primary" id="btn-guide-close">Back to City</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / District Certified Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="edu-card">
+      <div class="edu-tag">District Transformed!</div>
+      <h2 class="edu-title">15-Minute Metro Certified!</h2>
+      <p class="edu-body" id="victory-summary"></p>
+      <div class="edu-realworld">
+        <strong>Why Compact Cities Cut Carbon</strong>
+        <span id="victory-lesson">
+          When homes, shops, schools, and parks sit within a 15-minute walk or tram ride, families share clean transit and shaded streets—slashing per-person emissions while boosting health and neighborhood creativity!
+        </span>
+      </div>
+      <div class="edu-actions">
+        <button class="btn-secondary" style="color:#153139; border-color:#8bb0b6;" id="btn-restart-city">Restart District</button>
+        <button class="btn-primary" id="btn-keep-playing">Keep Building</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Rumor Immunity</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070d1a;
+      --panel-bg: rgba(11, 22, 42, 0.88);
+      --panel-solid: #0c182e;
+      --panel-border: rgba(74, 198, 255, 0.32);
+      --cyan: #38bdf8;
+      --cyan-bright: #7dd3fc;
+      --blue-shield: #0ea5e9;
+      --coral: #fb7185;
+      --amber: #fbbf24;
+      --magenta: #e879f9;
+      --emerald: #34d399;
+      --text-main: #f0f7ff;
+      --text-muted: #94b2d0;
+      --font-display: 'Chakra Petch', system-ui, sans-serif;
+      --font-body: 'Varela Round', system-ui, sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-body);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      background: radial-gradient(circle at 50% 42%, rgba(8, 22, 46, 0.58) 0%, rgba(5, 11, 24, 0.86) 100%);
+      z-index: 30;
+    }
+
+    .title-card {
+      width: min(540px, 100%);
+      background: rgba(10, 21, 42, 0.92);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 22px;
+      padding: 26px 26px 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(14, 165, 233, 0.22);
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(32px, 6vw, 48px);
+      line-height: 1.06;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.55);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 18px;
+      max-width: 440px;
+      font-size: clamp(14px, 2.5vw, 16px);
+      line-height: 1.5;
+      color: #cce3f8;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .pillar-chip {
+      background: rgba(18, 36, 68, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 12px;
+      padding: 10px 11px;
+    }
+
+    .pillar-chip strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--cyan-bright);
+      margin-bottom: 3px;
+    }
+
+    .pillar-chip span {
+      display: block;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      color: #041322;
+      background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 55%, #0ea5e9 100%);
+      padding: 13px 32px;
+      min-height: 48px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.45), inset 0 1px 0 rgba(255,255,255,0.55);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--text-main);
+      background: rgba(20, 38, 70, 0.9);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      padding: 10px 18px;
+      min-height: 44px;
+      border-radius: 12px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(30, 56, 100, 0.95);
+      border-color: var(--cyan-bright);
+    }
+
+    .title-hint {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ---------- TOP HUD ---------- */
+    #hud-top {
+      pointer-events: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) 0 calc(14px + var(--safe-left));
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    .hud-label {
+      font-family: var(--font-display);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-family: var(--font-display);
+      font-size: 17px;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .hud-sub {
+      font-size: 11px;
+      color: var(--cyan-bright);
+      line-height: 1.15;
+    }
+
+    .hud-pill.r0-safe {
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+    .hud-pill.r0-safe .hud-value { color: var(--emerald); }
+
+    .hud-pill.r0-warn {
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+    .hud-pill.r0-warn .hud-value { color: var(--amber); }
+
+    .hud-pill.r0-danger {
+      border-color: rgba(251, 113, 133, 0.7);
+    }
+    .hud-pill.r0-danger .hud-value { color: var(--coral); }
+
+    .hud-bar-track {
+      width: 96px;
+      height: 7px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .hud-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--coral);
+      border-radius: 99px;
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .hud-icon-btn {
+      appearance: none;
+      cursor: pointer;
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 13px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .hud-icon-btn:hover {
+      border-color: var(--cyan-bright);
+      background: rgba(20, 42, 78, 0.94);
+    }
+
+    /* ---------- TUTORIAL SPOTLIGHT BANNER ---------- */
+    #tutorial-banner {
+      pointer-events: auto;
+      align-self: center;
+      margin: 6px 14px 0;
+      max-width: min(640px, calc(100vw - 28px));
+      background: rgba(10, 28, 54, 0.94);
+      border: 1.5px solid rgba(56, 189, 248, 0.72);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5), 0 0 18px rgba(56, 189, 248, 0.25);
+    }
+
+    #tutorial-banner img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tutorial-copy {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tutorial-step-tag {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+    }
+
+    .tutorial-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: #f0f9ff;
+      margin-top: 2px;
+    }
+
+    /* ---------- BOTTOM ACTION DOCK ---------- */
+    #hud-bottom {
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 0 calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    #tool-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(9, 19, 38, 0.9);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 7px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      max-width: 100%;
+    }
+
+    .tool-btn {
+      appearance: none;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 102px;
+      min-height: 52px;
+      padding: 6px 12px;
+      border-radius: 11px;
+      background: rgba(19, 36, 66, 0.85);
+      border: 1.5px solid rgba(148, 178, 208, 0.25);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      border-color: var(--cyan-bright);
+      background: rgba(25, 50, 90, 0.95);
+    }
+
+    .tool-btn.active {
+      background: rgba(14, 116, 174, 0.42);
+      border-color: #7dd3fc;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.42);
+      transform: translateY(-2px);
+    }
+
+    .tool-btn.factcheck-btn.active {
+      background: rgba(16, 130, 100, 0.36);
+      border-color: #6ee7b7;
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.38);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .tool-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .tool-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tool-meta {
+      font-family: var(--font-body);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .tool-btn.active .tool-meta {
+      color: #e0f2fe;
+    }
+
+    .tool-key {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 10px;
+      color: rgba(148, 178, 208, 0.7);
+    }
+
+    /* ---------- MODALS (CONCEPT, SUMMARY, GLOSSARY) ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      background: rgba(4, 10, 22, 0.76);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      z-index: 40;
+    }
+
+    .modal-card {
+      width: min(520px, 100%);
+      max-height: calc(100dvh - 36px);
+      overflow-y: auto;
+      background: var(--panel-solid);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 28px rgba(14, 165, 233, 0.22);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .modal-avatar {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+    }
+
+    .modal-title {
+      margin: 2px 0 0;
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #d7e9fb;
+      margin-bottom: 14px;
+    }
+
+    .tip-box {
+      background: rgba(14, 165, 233, 0.12);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #bae6fd;
+    }
+
+    .tip-box strong {
+      font-family: var(--font-display);
+      color: #ffffff;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Comparison table in Wave Summary */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .compare-col {
+      background: rgba(18, 36, 68, 0.72);
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid rgba(125, 211, 252, 0.22);
+    }
+
+    .compare-col.prebunk-col {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(14, 72, 122, 0.28);
+    }
+
+    .compare-col.fact-col {
+      border-color: rgba(52, 211, 153, 0.42);
+      background: rgba(14, 82, 68, 0.22);
+    }
+
+    .compare-col h4 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: #ffffff;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #cbdcf0;
+      margin-bottom: 4px;
+    }
+
+    .stat-row strong {
+      font-family: var(--font-display);
+      color: #ffffff;
+    }
+
+    .glossary-item {
+      background: rgba(16, 32, 60, 0.75);
+      border: 1px solid rgba(125, 211, 252, 0.2);
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--cyan-bright);
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #d4e6f8;
+    }
+
+    /* ---------- RESPONSIVE MOBILE TWEAKS ---------- */
+    @media (max-width: 720px) {
+      .title-pillars {
+        grid-template-columns: 1fr;
+        gap: 7px;
+      }
+      .title-card {
+        padding: 18px 16px;
+      }
+      #hud-top {
+        padding: calc(8px + var(--safe-top)) 8px 0 calc(8px + var(--safe-left));
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 5px 9px;
+        min-height: 40px;
+      }
+      .hud-value {
+        font-size: 15px;
+      }
+      .hud-sub {
+        font-size: 10px;
+      }
+      .tool-btn {
+        min-width: 82px;
+        padding: 6px 8px;
+      }
+      .tool-key {
+        display: none;
+      }
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      #hud-top {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .hud-group {
+        display: contents;
+      }
+      .hud-pill {
+        padding: 4px 7px;
+        min-height: 38px;
+      }
+      .hud-label {
+        font-size: 9px;
+      }
+      .hud-value {
+        font-size: 13px;
+      }
+      .hud-sub {
+        font-size: 9.5px;
+      }
+      .hud-bar-track {
+        width: 100%;
+      }
+      .hud-icon-btn {
+        min-height: 38px;
+        padding: 0 8px;
+        font-size: 12px;
+      }
+      #tutorial-banner {
+        margin: 5px 8px 0;
+        padding: 7px 10px;
+        gap: 8px;
+      }
+      #tutorial-banner img {
+        width: 34px;
+        height: 34px;
+      }
+      .tutorial-text {
+        font-size: 12.5px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .title-pillars {
+        display: none;
+      }
+      .title-card {
+        padding: 16px 20px;
+      }
+      #hud-top {
+        flex-wrap: nowrap;
+        gap: 5px;
+        padding: calc(6px + var(--safe-top)) 8px 0 8px;
+      }
+      .hud-group {
+        flex-wrap: nowrap;
+        gap: 5px;
+      }
+      .hud-pill {
+        padding: 3px 8px;
+        min-height: 34px;
+      }
+      .hud-label {
+        font-size: 9px;
+      }
+      .hud-value {
+        font-size: 13px;
+      }
+      .hud-sub {
+        display: none;
+      }
+      .hud-bar-track {
+        width: 56px;
+      }
+      .hud-icon-btn {
+        min-height: 34px;
+        min-width: 38px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+      #tutorial-banner {
+        margin: 4px 10px 0;
+        padding: 5px 10px;
+        gap: 8px;
+      }
+      #tutorial-banner img {
+        width: 28px;
+        height: 28px;
+      }
+      .tutorial-step-tag {
+        font-size: 10px;
+      }
+      .tutorial-text {
+        font-size: 12px;
+      }
+      .tool-btn {
+        min-height: 44px;
+        padding: 4px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <div id="hud-top-stack" style="display:flex; flex-direction:column; align-items:stretch; pointer-events:none;">
+      <!-- Top HUD -->
+      <div id="hud-top" class="hidden">
+        <div class="hud-group">
+          <div class="hud-pill" id="pill-wave">
+            <span class="hud-label">Scenario</span>
+            <span class="hud-value" id="hud-wave">Wave 1/4</span>
+            <span class="hud-sub" id="hud-wave-timer">Time: 48s</span>
+          </div>
+
+          <div class="hud-pill r0-safe" id="pill-r0">
+            <span class="hud-label">R0 Spread Rate</span>
+            <span class="hud-value" id="hud-r0">0.0</span>
+            <span class="hud-sub" id="hud-r0-desc">Below 1.0: dying out!</span>
+          </div>
+
+          <div class="hud-pill" id="pill-hoax">
+            <span class="hud-label">Incoming Hoax</span>
+            <span class="hud-value" id="hud-hoax-timer">In 12s</span>
+            <span class="hud-sub" id="hud-hoax-type">Emotional Manipulation</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-pill" id="pill-infected">
+            <span class="hud-label">Infected</span>
+            <span class="hud-value" id="hud-infected">0%</span>
+            <div class="hud-bar-track"><div class="hud-bar-fill" id="hud-infected-bar"></div></div>
+          </div>
+
+          <div class="hud-pill" id="pill-energy">
+            <span class="hud-label">Insight Energy</span>
+            <span class="hud-value" id="hud-energy">60 ⚡</span>
+            <span class="hud-sub" id="hud-score">Score: 0</span>
+          </div>
+
+          <button class="hud-icon-btn" id="btn-glossary" title="Open Media Literacy Field Guide" aria-label="Field Guide">Guide</button>
+          <button class="hud-icon-btn" id="btn-mute" title="Toggle Audio" aria-label="Toggle Audio">Sound</button>
+        </div>
+      </div>
+
+      <!-- Interactive Onboarding Tutorial Banner -->
+      <div id="tutorial-banner" class="hidden">
+        <img src="assets/sprites/guide_avatar.png" alt="Dr. Maya, Information Epidemiologist">
+        <div class="tutorial-copy">
+          <div class="tutorial-step-tag" id="tutorial-step-tag">Interactive Tutorial • Step 1 of 3</div>
+          <div class="tutorial-text" id="tutorial-text">Tap a bright Hub node to deploy a calming blue Prebunk Shield!</div>
+        </div>
+        <button class="btn-secondary hidden" id="btn-tutorial-next">Next</button>
+      </div>
+    </div>
+
+    <!-- Bottom Tool Dock -->
+    <div id="hud-bottom" class="hidden">
+      <div id="tool-dock"></div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">Information-Epidemiology Sim</div>
+      <h1 class="title-heading">RUMOR IMMUNITY</h1>
+      <p class="title-subtitle">
+        Outrage spreads fast across social networks. Act as an information-epidemiologist:
+        build <strong>calming blue prebunk shields</strong> before hoaxes strike, and drive the rumor's <strong>R0 spread rate below 1.0</strong>!
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-chip">
+          <strong>Prebunk First</strong>
+          <span>Teach people to spot manipulation tricks before hoaxes arrive.</span>
+        </div>
+        <div class="pillar-chip">
+          <strong>Blue Ripples</strong>
+          <span>Shielded nodes block hoaxes and protect their close friends.</span>
+        </div>
+        <div class="pillar-chip">
+          <strong>Drop R0 &lt; 1.0</strong>
+          <span>Compare fast proactive shields against slower fact-checking.</span>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-start-game">Start Mission</button>
+      <div class="title-hint" id="title-control-hint">Click or tap nodes to deploy shields and fact-checks</div>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img class="modal-avatar" src="assets/sprites/guide_avatar.png" alt="Dr. Maya">
+        <div>
+          <div class="modal-kicker" id="concept-kicker">New Concept Unlocked</div>
+          <h2 class="modal-title" id="concept-title">Prebunking</h2>
+        </div>
+      </div>
+      <div class="modal-body" id="concept-body"></div>
+      <div class="tip-box" id="concept-tip"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-concept-ok">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wave Summary / Game Over Modal -->
+  <div id="summary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img class="modal-avatar" src="assets/sprites/guide_avatar.png" alt="Dr. Maya">
+        <div>
+          <div class="modal-kicker" id="summary-kicker">Wave Complete</div>
+          <h2 class="modal-title" id="summary-title">Outbreak Contained!</h2>
+        </div>
+      </div>
+      <div class="modal-body" id="summary-body"></div>
+      <div class="compare-grid">
+        <div class="compare-col prebunk-col">
+          <h4>🛡 Proactive Prebunking</h4>
+          <div class="stat-row"><span>Shields Deployed</span><strong id="sum-prebunks">0</strong></div>
+          <div class="stat-row"><span>Hoaxes Blocked</span><strong id="sum-blocks">0</strong></div>
+          <div class="stat-row"><span>Energy Spent</span><strong id="sum-prebunk-cost">0 ⚡</strong></div>
+        </div>
+        <div class="compare-col fact-col">
+          <h4>✓ Reactive Fact-Checking</h4>
+          <div class="stat-row"><span>Nodes Cured</span><strong id="sum-factchecks">0</strong></div>
+          <div class="stat-row"><span>Final R0 Rate</span><strong id="sum-r0">0.0</strong></div>
+          <div class="stat-row"><span>Energy Spent</span><strong id="sum-fact-cost">0 ⚡</strong></div>
+        </div>
+      </div>
+      <div class="tip-box" id="summary-takeaway"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btn-summary-retry">Replay Wave</button>
+        <button class="btn-primary" id="btn-summary-next">Next Wave</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Guide Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img class="modal-avatar" src="assets/sprites/guide_avatar.png" alt="Dr. Maya">
+        <div>
+          <div class="modal-kicker">K-12 Media Literacy Reference</div>
+          <h2 class="modal-title">Epidemiologist Field Guide</h2>
+        </div>
+      </div>
+      <div id="glossary-list"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-glossary-close">Back to Network</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

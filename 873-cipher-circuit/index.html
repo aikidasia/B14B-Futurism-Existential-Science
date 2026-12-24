@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cipher Circuit — Privacy &amp; Encryption Router</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Cipher Circuit network grid"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-badge">DIGITAL RIGHTS &amp; CRYPTOGRAPHY SIM</div>
+      <h1 class="game-title">CIPHER CIRCUIT</h1>
+      <p class="game-tagline">
+        Route civic messages, banking, and medical records with Zero-Knowledge Encryption—and discover why universal backdoors put everyone at risk.
+      </p>
+      <div class="title-actions">
+        <button id="start-btn" class="btn-primary" type="button">START SIMULATION</button>
+      </div>
+      <div id="level-picker" class="level-picker" aria-label="Select scenario"></div>
+      <div class="title-legend">
+        <span class="legend-chip"><i class="dot dot-emerald"></i>Encrypted (Safe)</span>
+        <span class="legend-chip"><i class="dot dot-amber"></i>Unencrypted</span>
+        <span class="legend-chip"><i class="dot dot-orange"></i>Backdoor Risk</span>
+        <span class="legend-chip"><i class="dot dot-cyan"></i>Targeted Warrant</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-layer" class="hud-layer hidden">
+    <div class="hud-header-stack">
+      <header class="hud-top">
+        <div class="hud-left">
+          <div class="hud-level-pill">
+            <span id="hud-level-num" class="mono-tag">LVL 1</span>
+            <span id="hud-level-name" class="level-title">First Cipher</span>
+          </div>
+          <div class="hud-stat-group">
+            <div class="stat-pill">
+              <span class="stat-label">PACKETS</span>
+              <span id="hud-delivered" class="stat-val emerald">0 / 6</span>
+            </div>
+            <div id="hud-warrant-pill" class="stat-pill hidden">
+              <span class="stat-label">WARRANTS</span>
+              <span id="hud-warrants" class="stat-val cyan">0 / 2</span>
+            </div>
+            <div class="stat-pill breach-pill">
+              <span class="stat-label">BREACH RISK</span>
+              <div class="breach-bar-wrap">
+                <div id="hud-breach-fill" class="breach-bar-fill"></div>
+              </div>
+              <span id="hud-breach-text" class="stat-val">0%</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-label">SCORE</span>
+              <span id="hud-score" class="stat-val">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-glossary" class="icon-btn" type="button" title="Privacy Glossary" aria-label="Open Privacy Glossary">?</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+          <button id="btn-restart" class="icon-btn" type="button" title="Restart Scenario" aria-label="Restart Scenario">↻</button>
+        </div>
+      </header>
+
+      <!-- Contextual Banner Track (Tutorial or Active Targeted Warrant) -->
+      <div id="banner-track" class="banner-track">
+        <div id="tutorial-banner" class="context-banner tutorial-banner hidden">
+          <span id="tutorial-title" class="banner-kicker">STEP 1 OF 3</span>
+          <span id="tutorial-text" class="banner-body">Click the highlighted pipe to rotate it.</span>
+        </div>
+        <div id="warrant-banner" class="context-banner warrant-banner hidden">
+          <span id="warrant-code" class="banner-kicker cyan">WARRANT #401</span>
+          <span id="warrant-desc" class="banner-body">Audit flagged wire-transfer metadata</span>
+          <span id="warrant-timer" class="mono-tag cyan">24s</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Tool Dock -->
+    <footer id="tool-dock" class="tool-dock" aria-label="Circuit tools"></footer>
+  </div>
+
+  <!-- Pop-Up Concept Explanation Dialogue -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+    <div class="modal-card">
+      <div id="concept-badge" class="modal-badge">PRIVACY SHIELD</div>
+      <h2 id="concept-title" class="modal-title">Zero-Knowledge Encryption</h2>
+      <p id="concept-summary" class="modal-summary"></p>
+      <div class="realworld-box">
+        <div class="realworld-label">REAL-WORLD CONNECTION</div>
+        <p id="concept-realworld" class="realworld-text"></p>
+      </div>
+      <p id="concept-tip" class="modal-tip"></p>
+      <div class="modal-actions">
+        <button id="concept-ok-btn" class="btn-primary" type="button">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Reference Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-heading">
+    <div class="modal-card glossary-card">
+      <div class="glossary-header">
+        <div>
+          <div class="modal-badge">FIELD GUIDE</div>
+          <h2 id="glossary-heading" class="modal-title">Privacy &amp; Security Glossary</h2>
+        </div>
+        <button id="glossary-close-btn" class="icon-btn" type="button" aria-label="Close Glossary">✕</button>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Scenario Result / Game Over Modal -->
+  <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card result-card">
+      <div id="result-badge" class="modal-badge">SCENARIO COMPLETE</div>
+      <h2 id="result-title" class="modal-title">Network Secured!</h2>
+      <p id="result-takeaway" class="modal-summary"></p>
+      <div class="result-stats">
+        <div class="result-stat">
+          <span class="stat-label">DELIVERED</span>
+          <span id="res-delivered" class="stat-val emerald">6 / 6</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-label">E2EE RATE</span>
+          <span id="res-e2ee" class="stat-val emerald">100%</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-label">SCORE</span>
+          <span id="res-score" class="stat-val">900</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="result-retry-btn" class="btn-secondary" type="button">REPLAY</button>
+        <button id="result-next-btn" class="btn-primary" type="button">NEXT SCENARIO</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
