@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Type I Horizon</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- Full-bleed animated cosmic & planet canvas -->
+    <canvas id="earth-canvas" aria-label="Interactive animated Earth and orbital view"></canvas>
+
+    <!-- Title Screen Overlay (over live animated Earth) -->
+    <div id="title-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+      <div class="title-card">
+        <div class="title-pill">KARDASHEV 0.73 → 1.00 SIMULATION</div>
+        <h1 id="title-heading" class="title-main">TYPE I HORIZON</h1>
+        <p class="title-sub">
+          Guide humanity from a fractured planetary world to a thriving <strong>Type I Civilization</strong>.
+          Unite clean power, biosphere resilience, safe AI, and the deep-space frontier without triggering a Great Filter.
+        </p>
+        <div class="title-pillars-preview">
+          <span class="mini-badge pillar-power">Planetary Power</span>
+          <span class="mini-badge pillar-bio">Biosphere</span>
+          <span class="mini-badge pillar-ai">AI &amp; Info</span>
+          <span class="mini-badge pillar-space">Deep Space</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start-mission" class="btn-primary btn-glow" type="button">Begin Stewardship</button>
+          <button id="btn-start-skip-tut" class="btn-secondary" type="button">Quick Start (Skip Tutorial)</button>
+        </div>
+        <div id="title-record" class="title-record" hidden></div>
+      </div>
+    </div>
+
+    <!-- Main HUD & Dashboard Overlay -->
+    <div id="hud-root" class="hud-root" hidden>
+      <!-- Top Bar -->
+      <header class="top-bar" id="top-bar">
+        <div class="top-left-brand">
+          <div class="brand-title">TYPE I HORIZON</div>
+          <div class="year-chip" id="hud-year">YEAR 2026</div>
+        </div>
+
+        <div class="kardashev-panel" id="kardashev-panel" tabindex="0" role="button" aria-label="Kardashev Scale progress">
+          <div class="kardashev-header">
+            <span class="kardashev-label">KARDASHEV SCALE</span>
+            <span class="kardashev-value" id="hud-kardashev">TYPE 0.730</span>
+          </div>
+          <div class="kardashev-track">
+            <div class="kardashev-fill" id="kardashev-fill"></div>
+            <div class="kardashev-goal-dot" title="Type I Civilization Goal"></div>
+          </div>
+        </div>
+
+        <div class="top-controls">
+          <div class="speed-group" role="group" aria-label="Simulation speed">
+            <button id="btn-play-pause" class="icon-btn" type="button" title="Play / Pause (Space)" aria-label="Play or Pause">❚❚</button>
+            <button id="btn-speed" class="icon-btn" type="button" title="Toggle 1x / 2x Speed" aria-label="Toggle speed">1x</button>
+          </div>
+          <button id="btn-guide" class="guide-btn" type="button">
+            <span class="guide-icon">★</span>
+            <span class="guide-label">Guide</span>
+            <span class="guide-count" id="guide-count">1/10</span>
+          </button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+        </div>
+      </header>
+
+      <!-- Resource Telemetry Strip -->
+      <section class="resource-strip" id="resource-strip" aria-label="Planetary telemetry">
+        <div class="stat-pill" data-stat="energy" title="Available clean energy budget to fund projects">
+          <span class="stat-dot dot-energy"></span>
+          <span class="stat-name">Power</span>
+          <span class="stat-val" id="val-energy">30</span>
+          <span class="stat-rate" id="rate-energy">+2/s</span>
+        </div>
+        <div class="stat-pill" data-stat="innovation" title="Scientific &amp; engineering breakthroughs">
+          <span class="stat-dot dot-innovation"></span>
+          <span class="stat-name">Research</span>
+          <span class="stat-val" id="val-innovation">20</span>
+          <span class="stat-rate" id="rate-innovation">+1/s</span>
+        </div>
+        <div class="stat-pill" data-stat="carbon" title="Atmospheric Carbon &amp; Heat (Keep below 65%, collapse at 100%)">
+          <span class="stat-dot dot-carbon"></span>
+          <span class="stat-name">Carbon</span>
+          <span class="stat-val" id="val-carbon">48%</span>
+          <div class="mini-bar"><div class="mini-bar-fill fill-carbon" id="bar-carbon"></div></div>
+        </div>
+        <div class="stat-pill" data-stat="bio" title="Biosphere &amp; Pandemic Stability (Collapse at 0%)">
+          <span class="stat-dot dot-bio"></span>
+          <span class="stat-name">Biosphere</span>
+          <span class="stat-val" id="val-bio">64%</span>
+          <div class="mini-bar"><div class="mini-bar-fill fill-bio" id="bar-bio"></div></div>
+        </div>
+        <div class="stat-pill" data-stat="trust" title="Global Public Trust &amp; Cooperation (Collapse at 0%)">
+          <span class="stat-dot dot-trust"></span>
+          <span class="stat-name">Trust</span>
+          <span class="stat-val" id="val-trust">62%</span>
+          <div class="mini-bar"><div class="mini-bar-fill fill-trust" id="bar-trust"></div></div>
+        </div>
+        <div class="stat-pill" data-stat="ai" title="AI Safety &amp; Alignment (Collapse at 0%)">
+          <span class="stat-dot dot-ai"></span>
+          <span class="stat-name">AI Safety</span>
+          <span class="stat-val" id="val-ai">65%</span>
+          <div class="mini-bar"><div class="mini-bar-fill fill-ai" id="bar-ai"></div></div>
+        </div>
+      </section>
+
+      <!-- Main 3-Column Dashboard (Left Pillars | Center Earth Window | Right Pillars) -->
+      <main class="dashboard-grid" id="dashboard-grid">
+        <div class="pillar-column col-left" id="col-left">
+          <section class="pillar-card theme-power" id="panel-power" data-pillar="power"></section>
+          <section class="pillar-card theme-bio" id="panel-bio" data-pillar="bio"></section>
+        </div>
+
+        <div class="center-stage" id="center-stage">
+          <div class="earth-status-badges" id="earth-status-badges">
+            <span class="orbit-tag" id="tag-atmosphere">Hazy Skies</span>
+            <span class="orbit-tag" id="tag-orbit">Low Orbit Idle</span>
+          </div>
+          <div class="earth-spacer" aria-hidden="true"></div>
+          <div class="ticker-bar" id="ticker-bar" aria-live="polite">
+            <span class="ticker-dot"></span>
+            <span id="ticker-text">Stewardship initialized. Balance all four pillars to reach Type I.</span>
+          </div>
+        </div>
+
+        <div class="pillar-column col-right" id="col-right">
+          <section class="pillar-card theme-ai" id="panel-ai" data-pillar="ai"></section>
+          <section class="pillar-card theme-space" id="panel-space" data-pillar="space"></section>
+        </div>
+      </main>
+
+      <!-- Mobile Tab Switcher (visible only on compact/phone viewports) -->
+      <nav class="mobile-tabs" id="mobile-tabs" aria-label="Pillar switcher">
+        <button class="tab-btn active theme-power" data-tab="power" type="button">Power</button>
+        <button class="tab-btn theme-bio" data-tab="bio" type="button">Biosphere</button>
+        <button class="tab-btn theme-ai" data-tab="ai" type="button">AI &amp; Info</button>
+        <button class="tab-btn theme-space" data-tab="space" type="button">Space</button>
+      </nav>
+    </div>
+
+    <!-- Hover / Tap Plain-Language Tooltip -->
+    <div id="policy-tooltip" class="policy-tooltip" role="tooltip" hidden></div>
+
+    <!-- Interactive 4-Step Tutorial Spotlight Card -->
+    <div id="tutorial-overlay" class="overlay-backdrop modal-layer tutorial-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="tut-title">
+      <div class="tutorial-card">
+        <div class="tut-step-badge" id="tut-step-badge">STEP 1 OF 4</div>
+        <h2 id="tut-title" class="tut-title">Welcome, Chief Steward!</h2>
+        <p id="tut-body" class="tut-body"></p>
+        <div class="tut-realworld" id="tut-realworld"></div>
+        <div class="tut-actions">
+          <button id="btn-tut-skip" class="btn-ghost" type="button">Skip Tutorial</button>
+          <button id="btn-tut-next" class="btn-primary" type="button">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Automatic Concept Explanation Modal -->
+    <div id="concept-modal" class="overlay-backdrop modal-layer" hidden role="dialog" aria-modal="true" aria-labelledby="concept-title">
+      <div class="modal-card concept-card">
+        <div class="modal-kicker" id="concept-kicker">NEW CONCEPT UNLOCKED</div>
+        <h2 id="concept-title" class="modal-title"></h2>
+        <p id="concept-plain" class="modal-body"></p>
+        <div class="realworld-box">
+          <div class="realworld-label">In Real Life</div>
+          <p id="concept-real"></p>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-concept-ok" class="btn-primary" type="button">Got It! Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Crisis Event Modal -->
+    <div id="crisis-modal" class="overlay-backdrop modal-layer" hidden role="dialog" aria-modal="true" aria-labelledby="crisis-title">
+      <div class="modal-card crisis-card">
+        <div class="crisis-header">
+          <span class="crisis-badge" id="crisis-badge">GLOBAL HURDLE</span>
+          <span class="crisis-pillar-tag" id="crisis-pillar-tag">Planetary Power</span>
+        </div>
+        <h2 id="crisis-title" class="modal-title"></h2>
+        <p id="crisis-desc" class="modal-body"></p>
+        <div class="crisis-learn" id="crisis-learn"></div>
+        <div class="crisis-choices" id="crisis-choices"></div>
+      </div>
+    </div>
+
+    <!-- Steward's Guide (Glossary) Modal -->
+    <div id="guide-modal" class="overlay-backdrop modal-layer" hidden role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="modal-card guide-card">
+        <div class="guide-header">
+          <div>
+            <div class="modal-kicker">STEWARD'S FIELD GUIDE</div>
+            <h2 id="guide-title" class="modal-title">Real-World Science &amp; Systems</h2>
+          </div>
+          <button id="btn-guide-close" class="icon-btn" type="button" aria-label="Close Guide">×</button>
+        </div>
+        <div class="guide-list" id="guide-list"></div>
+      </div>
+    </div>
+
+    <!-- Win / Great Filter Debrief Modal -->
+    <div id="end-modal" class="overlay-backdrop modal-layer" hidden role="dialog" aria-modal="true" aria-labelledby="end-title">
+      <div class="modal-card end-card" id="end-card">
+        <div class="modal-kicker" id="end-kicker">MISSION OUTCOME</div>
+        <h2 id="end-title" class="modal-title"></h2>
+        <p id="end-desc" class="modal-body"></p>
+        <div class="end-lesson" id="end-lesson"></div>
+        <div class="end-stats" id="end-stats"></div>
+        <div class="modal-actions" id="end-actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

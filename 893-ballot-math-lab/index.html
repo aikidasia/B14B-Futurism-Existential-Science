@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Ballot Math Lab — Voting Algorithms &amp; Consensus Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="on-title-screen">
+  <div id="app-shell">
+    <!-- Top Infographic Lab Header -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <span class="brand-badge" aria-hidden="true">⚖️</span>
+        <div class="brand-text">
+          <h1>Ballot Math Lab</h1>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <label class="scenario-wrap" for="scenario-select">
+          <span class="sr-only">Civic Scenario</span>
+          <select id="scenario-select" aria-label="Choose Civic Scenario"></select>
+        </label>
+
+        <div class="score-pill" title="Lab Insight Points">
+          <span class="score-label">LAB PTS</span>
+          <strong id="score-value">0</strong>
+        </div>
+
+        <button id="btn-compare" class="pill-btn primary-outline" type="button">📊 Compare (0/4)</button>
+        <button id="btn-glossary" class="pill-btn" type="button">📖 Glossary</button>
+        <button id="btn-mute" class="pill-btn" type="button" aria-pressed="false">🔊 Sound</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Canvas Stage + Control Deck -->
+    <main class="lab-workspace">
+      <section class="stage-column">
+        <!-- Guided Tutorial Banner (compact, non-overlapping) -->
+        <div id="tutorial-banner" class="tutorial-banner hidden" role="status" aria-live="polite">
+          <div class="tutorial-copy">
+            <strong id="tutorial-title">Step 1 of 4</strong>
+            <span id="tutorial-body"></span>
+          </div>
+          <button id="btn-skip-tutorial" class="skip-btn" type="button">Skip Guide</button>
+        </div>
+
+        <!-- Live Canvas Infographic Stage -->
+        <div class="canvas-frame">
+          <canvas id="lab-canvas"></canvas>
+        </div>
+
+        <!-- Live Stage Readout Bar -->
+        <div id="stage-status-banner" class="stage-status-banner" role="status" aria-live="polite">
+          100 voters ready • Tap "Run Tally" to see the ballot math!
+        </div>
+      </section>
+
+      <!-- Right (desktop) / Bottom (portrait) Control Deck -->
+      <aside class="control-deck" aria-label="Voting Rules and Lab Controls">
+        <div class="deck-section">
+          <div class="section-heading">Voting Algorithm</div>
+          <div id="algo-tabs" class="algo-tabs" role="tablist"></div>
+          <button id="btn-run-algo" class="run-btn" type="button">▶ Run Pick One</button>
+        </div>
+
+        <div id="result-card" class="result-card"></div>
+
+        <div class="deck-section sliders-card">
+          <div class="sliders-header">
+            <span class="section-heading">Electorate Lab</span>
+            <button id="btn-new-town" class="mini-btn" type="button">↻ New Voters</button>
+          </div>
+          <label class="slider-row" for="slider-spoiler">
+            <span>Spoiler Split</span>
+            <strong id="val-spoiler">78%</strong>
+          </label>
+          <input id="slider-spoiler" type="range" min="10" max="95" value="78">
+
+          <label class="slider-row" for="slider-polar">
+            <span>Polarization</span>
+            <strong id="val-polar">72%</strong>
+          </label>
+          <input id="slider-polar" type="range" min="15" max="95" value="72">
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Overlay over Live Animated Canvas -->
+  <div id="title-overlay" class="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">CIVICS &amp; MATH SIMULATION LAB</div>
+      <h2 class="title-heading">Ballot Math Lab</h2>
+      <p class="title-sub">
+        Run the <strong>exact same 100 voters</strong> through four voting rules—First-Past-The-Post, Ranked-Choice, Approval, and Citizen Assembly—and watch how ballot math turns polarization into consensus.
+      </p>
+      <div class="title-chips">
+        <span class="chip coral">1. Pick One</span>
+        <span class="chip mint">2. Ranked-Choice</span>
+        <span class="chip sky">3. Approval</span>
+        <span class="chip gold">4. Citizen Assembly</span>
+      </div>
+      <button id="btn-start-lab" class="start-cta" type="button">Start Lab</button>
+      <p class="title-footnote">Interactive K–12 tutorial included • Tap any voter dot to inspect their ballot</p>
+    </div>
+  </div>
+
+  <!-- Automatic Plain-Language Concept Pop-Up -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+    <div class="modal-card concept-card">
+      <div id="concept-badge" class="concept-badge">Rule #1</div>
+      <h3 id="concept-title">First-Past-The-Post</h3>
+      <p id="concept-def" class="concept-def"></p>
+      <div class="concept-box">
+        <div class="concept-box-label">Real-World Connection</div>
+        <p id="concept-example"></p>
+      </div>
+      <p id="concept-tip" class="concept-tip"></p>
+      <button id="btn-concept-ok" class="start-cta small" type="button">Got it!</button>
+    </div>
+  </div>
+
+  <!-- 4-Way Comparison Chart Modal -->
+  <div id="compare-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="compare-heading">
+    <div class="modal-card compare-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="compare-heading">4-Algorithm Comparison</h3>
+          <p id="compare-subtitle" class="modal-sub"></p>
+        </div>
+        <button id="btn-compare-close" class="close-btn" type="button" aria-label="Close comparison">✕</button>
+      </div>
+      <div id="compare-grid" class="compare-grid"></div>
+    </div>
+  </div>
+
+  <!-- Plain-Language Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-heading">
+    <div class="modal-card glossary-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="glossary-heading">Civics &amp; Ballot Math Glossary</h3>
+          <p class="modal-sub">Plain-language definitions for students &amp; parents</p>
+        </div>
+        <button id="btn-glossary-close" class="close-btn" type="button" aria-label="Close glossary">✕</button>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
