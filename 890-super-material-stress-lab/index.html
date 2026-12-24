@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Super-Material Stress Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #07121e;
+      --panel-bg: rgba(10, 24, 38, 0.88);
+      --panel-border: rgba(94, 219, 255, 0.35);
+      --aerogel-cyan: #5edbff;
+      --energy-blue: #1e90ff;
+      --energy-glow: #38d9ff;
+      --pass-green: #38e59d;
+      --warn-amber: #ffb347;
+      --danger-red: #ff5566;
+      --text-main: #eaf6ff;
+      --text-muted: #98bdd4;
+      --font-ui: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport non-blocking HUD root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Glassmorphic aerogel panel */
+    .lab-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0, 10, 22, 0.65), inset 0 1px 0 rgba(160, 235, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(16, 48, 76, 0.42), rgba(5, 13, 22, 0.84));
+      pointer-events: auto;
+      transition: opacity 0.25s ease;
+    }
+
+    #title-overlay.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 28px 30px;
+      text-align: center;
+      border: 1.5px solid rgba(94, 219, 255, 0.55);
+      box-shadow: 0 0 42px rgba(30, 144, 255, 0.28), 0 16px 40px rgba(0, 0, 0, 0.72);
+    }
+
+    .title-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(94, 219, 255, 0.16);
+      border: 1px solid rgba(94, 219, 255, 0.45);
+      color: var(--aerogel-cyan);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(56, 217, 255, 0.55), 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .title-card p {
+      margin: 0 0 20px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #cde5f5;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(152, 189, 212, 0.28);
+      font-size: 13px;
+      color: var(--aerogel-cyan);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 11px 28px;
+      border-radius: 10px;
+      border: 1.5px solid #7ae7ff;
+      background: linear-gradient(180deg, #1ea7ff 0%, #0d66c2 100%);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(30, 167, 255, 0.45), 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(94, 219, 255, 0.4);
+      background: rgba(16, 40, 62, 0.85);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(28, 66, 98, 0.95);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mission-tag {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--aerogel-cyan);
+    }
+
+    .mission-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(7, 19, 32, 0.82);
+      border: 1px solid rgba(94, 219, 255, 0.35);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .stat-chip .label {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .stat-chip .val {
+      color: var(--aerogel-cyan);
+      font-size: 15px;
+    }
+
+    .stat-chip.credits .val {
+      color: #ffd56b;
+    }
+
+    .stat-chip.score .val {
+      color: var(--pass-green);
+    }
+
+    /* Mid-stage floating telemetry & flare reaction button */
+    #stage-overlay {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+      padding: 8px 4px;
+      min-height: 0;
+    }
+
+    #stage-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .telemetry-badge {
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: rgba(8, 20, 34, 0.82);
+      border: 1px solid rgba(94, 219, 255, 0.32);
+      font-size: 13px;
+      line-height: 1.3;
+      max-width: 260px;
+    }
+
+    .telemetry-badge .t-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+    }
+
+    .telemetry-badge .t-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--aerogel-cyan);
+    }
+
+    .temp-bar-wrap {
+      width: 140px;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .temp-bar-fill {
+      height: 100%;
+      width: 15%;
+      background: linear-gradient(90deg, #38d9ff, #ffb347, #ff4455);
+      transition: width 0.08s linear;
+    }
+
+    /* Non-blocking Interactive Tutorial Assistant Banner */
+    #tutorial-banner {
+      display: none;
+      align-self: center;
+      pointer-events: auto;
+      max-width: 560px;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(10, 28, 46, 0.94);
+      border: 1.5px solid rgba(94, 219, 255, 0.65);
+      box-shadow: 0 0 22px rgba(30, 167, 255, 0.3), 0 6px 18px rgba(0, 0, 0, 0.6);
+      margin-bottom: 4px;
+    }
+
+    #tutorial-banner.active {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tut-text {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #dff4ff;
+    }
+
+    .tut-text strong {
+      color: var(--aerogel-cyan);
+    }
+
+    .tut-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tut-btn {
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(94, 219, 255, 0.55);
+      background: rgba(24, 96, 158, 0.92);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tut-btn.ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: rgba(152, 189, 212, 0.35);
+    }
+
+    /* Emergency Cryo-Vent Button during Thermal Flare Surge */
+    #flare-alert-wrap {
+      display: none;
+      align-self: center;
+      margin: auto 0 6px;
+      text-align: center;
+      pointer-events: auto;
+    }
+
+    #flare-alert-wrap.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      animation: flarePulse 0.45s infinite alternate;
+    }
+
+    @keyframes flarePulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .flare-banner {
+      padding: 4px 12px;
+      border-radius: 6px;
+      background: rgba(255, 58, 74, 0.92);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 0 18px rgba(255, 70, 85, 0.7);
+    }
+
+    #btn-cryo-vent {
+      min-height: 50px;
+      padding: 10px 26px;
+      border-radius: 12px;
+      border: 2px solid #aef2ff;
+      background: linear-gradient(180deg, #27c8ff 0%, #0b73d6 100%);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(56, 217, 255, 0.85), 0 6px 16px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Bottom Lab Console */
+    #lab-console {
+      display: grid;
+      grid-template-columns: minmax(270px, 1.12fr) minmax(320px, 1.35fr) minmax(210px, 0.85fr);
+      gap: 10px;
+      padding: 10px 12px;
+      align-items: stretch;
+    }
+
+    .console-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--aerogel-cyan);
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(94, 219, 255, 0.22);
+    }
+
+    /* Material Cards Grid */
+    #material-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      overflow-y: auto;
+      max-height: 185px;
+      padding-right: 2px;
+    }
+
+    .mat-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: rgba(14, 32, 50, 0.85);
+      border: 1.5px solid rgba(94, 219, 255, 0.24);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+      min-height: 52px;
+    }
+
+    .mat-card:hover {
+      background: rgba(22, 48, 74, 0.95);
+      border-color: rgba(94, 219, 255, 0.65);
+    }
+
+    .mat-card.selected {
+      background: rgba(18, 62, 102, 0.95);
+      border-color: var(--energy-glow);
+      box-shadow: 0 0 14px rgba(56, 217, 255, 0.35);
+    }
+
+    .mat-card.locked {
+      border-style: dashed;
+      border-color: rgba(255, 213, 107, 0.45);
+    }
+
+    .mat-card.unaffordable {
+      opacity: 0.55;
+    }
+
+    .mat-thumb {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+    }
+
+    .mat-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mat-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .mat-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .mat-cost {
+      color: #ffd56b;
+      font-weight: 700;
+    }
+
+    .mat-owned {
+      color: var(--pass-green);
+      font-weight: 700;
+    }
+
+    /* Property Sliders */
+    #sliders-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .slider-label {
+      font-weight: 700;
+      color: #e2f4ff;
+    }
+
+    .slider-val {
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .slider-val.ok { color: var(--pass-green); }
+    .slider-val.warn { color: var(--warn-amber); }
+    .slider-val.neutral { color: var(--aerogel-cyan); }
+
+    .slider-track-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 22px;
+    }
+
+    .slider-target-mark {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--pass-green);
+      box-shadow: 0 0 6px var(--pass-green);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    input[type='range'].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 4px;
+      background: rgba(120, 180, 220, 0.24);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type='range'].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--aerogel-cyan);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(56, 217, 255, 0.8);
+      cursor: pointer;
+    }
+
+    input[type='range'].lab-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--aerogel-cyan);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(56, 217, 255, 0.8);
+      cursor: pointer;
+    }
+
+    .slider-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.15;
+    }
+
+    /* Spec Sheet & Run Column */
+    #spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .spec-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: rgba(8, 22, 36, 0.72);
+      border: 1px solid rgba(94, 219, 255, 0.18);
+    }
+
+    .spec-item.met {
+      border-color: rgba(56, 229, 157, 0.55);
+      color: var(--pass-green);
+    }
+
+    .spec-item.unmet {
+      border-color: rgba(255, 179, 71, 0.45);
+      color: var(--warn-amber);
+    }
+
+    #stress-graph-canvas {
+      width: 100%;
+      height: 46px;
+      border-radius: 6px;
+      background: rgba(5, 15, 25, 0.85);
+      border: 1px solid rgba(94, 219, 255, 0.25);
+    }
+
+    #btn-run-test {
+      width: 100%;
+      min-height: 44px;
+      font-size: 15px;
+      padding: 9px 14px;
+      margin-top: auto;
+    }
+
+    #btn-run-test:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    /* Mobile Console Tabs (hidden on desktop) */
+    #mobile-tabs {
+      display: none;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .mob-tab {
+      flex: 1;
+      min-height: 38px;
+      border-radius: 8px;
+      border: 1px solid rgba(94, 219, 255, 0.35);
+      background: rgba(12, 30, 48, 0.9);
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mob-tab.active {
+      background: rgba(24, 78, 128, 0.95);
+      color: #ffffff;
+      border-color: var(--energy-glow);
+    }
+
+    /* Modal Dialog (Tutorial, Concepts, Results, Glossary) */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(3, 10, 18, 0.72);
+      pointer-events: auto;
+    }
+
+    #modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      max-width: 520px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      border: 1.5px solid rgba(94, 219, 255, 0.55);
+      box-shadow: 0 0 36px rgba(30, 144, 255, 0.25), 0 14px 36px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--aerogel-cyan);
+      margin-bottom: 4px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #d4eaf9;
+      margin-bottom: 18px;
+    }
+
+    .modal-body p {
+      margin: 0 0 10px;
+    }
+
+    .modal-fact {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(56, 217, 255, 0.11);
+      border-left: 3px solid var(--aerogel-cyan);
+      font-size: 14px;
+      color: #e9f8ff;
+      margin-top: 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .glossary-item {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(14, 34, 54, 0.75);
+      border: 1px solid rgba(94, 219, 255, 0.22);
+      margin-bottom: 8px;
+    }
+
+    .glossary-item strong {
+      color: var(--aerogel-cyan);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      #lab-console {
+        grid-template-columns: 1fr 1.15fr;
+      }
+      #col-spec {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      #col-spec .col-header {
+        width: 100%;
+      }
+      #spec-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        flex: 1;
+      }
+      #stress-graph-canvas {
+        width: 150px;
+        height: 42px;
+      }
+      #btn-run-test {
+        width: auto;
+        min-width: 165px;
+        margin-top: 0;
+      }
+    }
+
+    @media (max-width: 680px), (max-height: 460px) {
+      #top-hud {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .mission-name { font-size: 14px; }
+      .stat-chip { padding: 4px 8px; font-size: 12px; }
+      .stat-chip .val { font-size: 13px; }
+      #mobile-tabs { display: flex; }
+      #lab-console {
+        display: block;
+        padding: 8px 10px;
+      }
+      .console-col {
+        display: none;
+      }
+      .console-col.mob-active {
+        display: flex;
+      }
+      #material-list {
+        max-height: 92px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .mat-card {
+        min-height: 44px;
+        padding: 4px 6px;
+      }
+      .mat-thumb {
+        width: 26px;
+        height: 26px;
+      }
+      #sliders-box {
+        grid-template-columns: 1fr 1fr;
+        gap: 5px 8px;
+      }
+      .telemetry-badge {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      #tutorial-banner {
+        padding: 5px 9px;
+      }
+      .tut-text {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Overlay over live animated Phaser lab -->
+  <div id="title-overlay">
+    <div class="lab-panel title-card">
+      <div class="title-badge">K–12 Materials Science Simulator</div>
+      <h1>SUPER-MATERIAL STRESS LAB</h1>
+      <p>
+        Test exotic substances on a 2D balance scale fulcrum! Discover why ultra-hard
+        <strong>Diamond</strong> shatters on impact, <strong>Spider Silk</strong> stretches to absorb huge energy,
+        and 99.8%-air <strong>Silica Aerogel</strong> stops a blowtorch flame inches from a flower.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Research Credits</span>
+        <span class="title-pill">Balance Scale Rig</span>
+        <span class="title-pill">Thermal Flare Surges</span>
+        <span class="title-pill">Real Engineering Missions</span>
+      </div>
+      <button id="btn-start-lab" class="btn-primary" type="button">ENTER LAB</button>
+    </div>
+  </div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="ui-root" style="display: none;">
+    <header id="top-hud" class="lab-panel interactive">
+      <div class="hud-group">
+        <div>
+          <div id="hud-mission-tag" class="mission-tag">Mission 1 of 4</div>
+          <div id="hud-mission-name" class="mission-name">Aerogel Flame Shield</div>
+        </div>
+      </div>
+      <div class="hud-group">
+        <div class="stat-chip credits">
+          <span class="label">Credits</span>
+          <span id="hud-credits" class="val">120 CR</span>
+        </div>
+        <div class="stat-chip score">
+          <span class="label">Score</span>
+          <span id="hud-score" class="val">0</span>
+        </div>
+        <button id="btn-glossary" class="btn-secondary" type="button" aria-label="Science Glossary">? Guide</button>
+        <button id="btn-mute" class="btn-secondary" type="button" aria-label="Toggle Audio">Sound: ON</button>
+      </div>
+    </header>
+
+    <main id="stage-overlay">
+      <div id="stage-top-row">
+        <div class="telemetry-badge">
+          <div class="t-label">Chamber Heat</div>
+          <div id="hud-temp-val" class="t-val">22°C (Safe)</div>
+          <div class="temp-bar-wrap">
+            <div id="hud-temp-bar" class="temp-bar-fill"></div>
+          </div>
+        </div>
+        <div class="telemetry-badge" style="text-align: right;">
+          <div class="t-label">Fulcrum Balance</div>
+          <div id="hud-balance-val" class="t-val">Mount a Material</div>
+        </div>
+      </div>
+
+      <div id="flare-alert-wrap">
+        <div class="flare-banner">⚠ THERMAL FLARE SURGE! COOL CHAMBER NOW!</div>
+        <button id="btn-cryo-vent" type="button">CRYO-VENT (SPACE)</button>
+      </div>
+
+      <div id="tutorial-banner">
+        <div id="tut-text" class="tut-text"></div>
+        <div class="tut-actions">
+          <button id="btn-tut-next" class="tut-btn" type="button">Next →</button>
+          <button id="btn-tut-skip" class="tut-btn ghost" type="button">Skip</button>
+        </div>
+      </div>
+    </main>
+
+    <section class="lab-panel interactive" style="padding: 8px 10px;">
+      <div id="mobile-tabs">
+        <button class="mob-tab active" data-tab="col-materials" type="button">1. Materials</button>
+        <button class="mob-tab" data-tab="col-sliders" type="button">2. Tune Sliders</button>
+        <button class="mob-tab" data-tab="col-spec" type="button">3. Test &amp; Specs</button>
+      </div>
+
+      <div id="lab-console">
+        <!-- Column 1: Material Vault -->
+        <div id="col-materials" class="console-col mob-active">
+          <div class="col-header">
+            <span>Material Vault</span>
+            <span id="vault-hint" style="color: var(--text-muted); font-weight: 400;">Click to Buy / Mount</span>
+          </div>
+          <div id="material-list"></div>
+        </div>
+
+        <!-- Column 2: 4 Property Sliders -->
+        <div id="col-sliders" class="console-col">
+          <div class="col-header">
+            <span>Property Tuning Rig</span>
+            <span id="active-mat-label" style="color: #fff;">No Sample</span>
+          </div>
+          <div id="sliders-box"></div>
+        </div>
+
+        <!-- Column 3: Mission Spec Sheet + Stress-Strain Graph + Run Button -->
+        <div id="col-spec" class="console-col">
+          <div class="col-header">
+            <span>Mission Spec Sheet</span>
+            <span id="spec-match-count" style="color: var(--pass-green);">0/0 Met</span>
+          </div>
+          <div id="spec-list"></div>
+          <canvas id="stress-graph-canvas" width="220" height="48"></canvas>
+          <button id="btn-run-test" class="btn-primary" type="button">RUN STRESS TEST</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Backdrop (Tutorial, Concept Popups, Test Results, Glossary) -->
+  <div id="modal-backdrop">
+    <div class="lab-panel modal-card">
+      <div id="modal-kicker" class="modal-kicker">Lab Briefing</div>
+      <h2 id="modal-title">Welcome to the Lab</h2>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-actions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

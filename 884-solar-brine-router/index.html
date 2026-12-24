@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Solar Brine Router — Coastal Water &amp; Mineral Engineering</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #061426;
+      --panel-bg: rgba(7, 25, 48, 0.90);
+      --panel-border: rgba(56, 214, 255, 0.42);
+      --panel-glow: rgba(34, 211, 238, 0.22);
+      --cyan: #38e8ff;
+      --cobalt: #1d6fe8;
+      --amber: #fbbf24;
+      --emerald: #34d399;
+      --amethyst: #c084fc;
+      --danger: #fb7185;
+      --text-main: #edf7ff;
+      --text-dim: #9ec5e6;
+      --font-ui: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 6px 11px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(8px);
+      min-height: 40px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .hud-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .meter-track {
+      width: 82px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.12s linear, background-color 0.25s ease;
+    }
+
+    .fill-cyan { background: linear-gradient(90deg, #0ea5e9, #38e8ff); }
+    .fill-emerald { background: linear-gradient(90deg, #10b981, #34d399); }
+    .fill-amber { background: linear-gradient(90deg, #f59e0b, #fde047); }
+    .fill-amethyst { background: linear-gradient(90deg, #9333ea, #c084fc); }
+    .fill-danger { background: linear-gradient(90deg, #e11d48, #fb7185); }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      border-radius: 10px;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(16, 48, 86, 0.95);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.active {
+      background: rgba(14, 116, 144, 0.85);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 232, 255, 0.38);
+      color: #ffffff;
+    }
+
+    .icon-btn.danger-active {
+      background: rgba(159, 18, 57, 0.85);
+      border-color: var(--danger);
+      box-shadow: 0 0 14px rgba(251, 113, 133, 0.38);
+    }
+
+    .icon-btn.pulse-cta {
+      animation: pulseGlow 1.1s infinite ease-in-out;
+      border-color: var(--amber);
+      background: rgba(180, 83, 9, 0.88);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 8px rgba(251, 191, 36, 0.4); }
+      50% { box-shadow: 0 0 22px rgba(251, 191, 36, 0.95); }
+    }
+
+    /* Guided Tutorial Banner (top-center, clear of HUD pills) */
+    #tutorial-banner {
+      margin: 6px auto 0 auto;
+      background: rgba(8, 34, 64, 0.94);
+      border: 1.5px solid var(--cyan);
+      border-radius: 12px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      max-width: min(640px, 94vw);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 232, 255, 0.25);
+      pointer-events: auto;
+    }
+
+    .banner-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid var(--cyan);
+      background: #0d2b4e;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .banner-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 42%;
+      transform: scale(1.65);
+    }
+
+    #tutorial-text {
+      font-size: 14px;
+      line-height: 1.3;
+      color: var(--text-main);
+    }
+
+    #tutorial-text strong {
+      color: var(--cyan);
+    }
+
+    /* Bottom Engineering Control Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .dock-panel {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"].schematic-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 118px;
+      height: 8px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 72%, #f59e0b 90%, #f43f5e 100%);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].schematic-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid #0ea5e9;
+      box-shadow: 0 0 8px rgba(56, 232, 255, 0.8);
+      cursor: pointer;
+    }
+
+    /* Title Screen Overlay (over live animated coastal canvas) */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(6, 26, 52, 0.58) 0%, rgba(4, 15, 30, 0.84) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 640px;
+      width: 100%;
+      background: rgba(7, 25, 48, 0.92);
+      border: 2px solid var(--cyan);
+      border-radius: 18px;
+      padding: 26px 28px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.68), 0 0 36px rgba(56, 232, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .title-badge {
+      align-self: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(14, 116, 144, 0.28);
+      border: 1px solid rgba(56, 232, 255, 0.4);
+      border-radius: 99px;
+      padding: 4px 12px;
+    }
+
+    .title-card h1 {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 48px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1.05;
+      background: linear-gradient(135deg, #ffffff 10%, #7dd3fc 52%, #38e8ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 18px rgba(56, 232, 255, 0.25);
+    }
+
+    .title-subtitle {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: left;
+    }
+
+    .pillar {
+      background: rgba(12, 38, 70, 0.72);
+      border: 1px solid rgba(56, 232, 255, 0.24);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .pillar-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .pillar-desc {
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--text-dim);
+    }
+
+    .primary-btn {
+      align-self: center;
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      border: 2px solid #7dd3fc;
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 13px 34px;
+      border-radius: 12px;
+      cursor: pointer;
+      min-height: 48px;
+      box-shadow: 0 8px 26px rgba(6, 182, 212, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(56, 232, 255, 0.62);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Modal Backdrop (Mentor Maya Dialogue, Field Guide, Shift Summary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 12, 26, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .mentor-modal {
+      max-width: 600px;
+      width: 100%;
+      background: rgba(8, 28, 54, 0.97);
+      border: 2px solid var(--cyan);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), 0 0 30px rgba(56, 232, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mentor-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mentor-portrait {
+      width: 78px;
+      height: 78px;
+      border-radius: 14px;
+      border: 2px solid var(--cyan);
+      background: linear-gradient(180deg, #0d2e54 0%, #071a32 100%);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .mentor-portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 42%;
+      transform: scale(1.55);
+    }
+
+    .mentor-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mentor-speaker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .mentor-heading {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .mentor-body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .real-world-box {
+      background: rgba(16, 54, 92, 0.75);
+      border-left: 3.5px solid var(--emerald);
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #d1fae5;
+    }
+
+    .real-world-box strong {
+      color: var(--emerald);
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Field Guide Glossary */
+    .glossary-list {
+      max-height: 54dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .glossary-item {
+      background: rgba(12, 38, 70, 0.75);
+      border: 1px solid rgba(56, 232, 255, 0.25);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px 0;
+      font-size: 15px;
+      color: var(--cyan);
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: var(--text-main);
+    }
+
+    /* Shift Summary Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: rgba(12, 38, 70, 0.8);
+      border: 1px solid rgba(56, 232, 255, 0.3);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-box .hud-val {
+      font-size: 20px;
+      margin-top: 4px;
+    }
+
+    /* Responsive adjustments for mobile portrait & compact editor pane */
+    @media (max-width: 780px) {
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+      .title-card {
+        padding: 18px 16px;
+      }
+      .hud-pill {
+        padding: 5px 8px;
+        min-height: 36px;
+      }
+      .meter-track {
+        width: 58px;
+      }
+      .hud-val {
+        font-size: 12.5px;
+      }
+      .icon-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      #tutorial-banner {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      #tutorial-text {
+        font-size: 13px;
+      }
+    }
+
+    @media (max-height: 480px) {
+      #hud-top {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .hud-group {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        min-height: 32px;
+      }
+      .hud-label {
+        font-size: 9.5px;
+      }
+      .hud-val {
+        font-size: 11.5px;
+      }
+      .meter-track {
+        width: 46px;
+      }
+      .icon-btn {
+        min-height: 34px;
+        min-width: 34px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      #tutorial-banner {
+        position: fixed;
+        bottom: 52px;
+        right: 12px;
+        margin: 0;
+        padding: 5px 10px;
+        max-width: 390px;
+      }
+      .banner-avatar {
+        width: 30px;
+        height: 30px;
+      }
+      #tutorial-text {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Overlay (over live animated coastal schematic canvas) -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">K–12 Coastal Engineering Simulation</div>
+      <h1>SOLAR BRINE ROUTER</h1>
+      <p class="title-subtitle">
+        Turn seawater into drought-proof drinking water using sunshine, gravity reservoirs,
+        and zero-harm brine mining—protecting coastal seagrass beds along the way!
+      </p>
+      <div class="title-pillars">
+        <div class="pillar">
+          <div class="pillar-title">1. Solar + Gravity</div>
+          <div class="pillar-desc">Pump water uphill in daylight and power through clouds with battery buffers.</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-title">2. Pressure Recovery</div>
+          <div class="pillar-desc">Tune membrane exchangers to recycle hydraulic energy and cut power waste.</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-title">3. Brine Mining</div>
+          <div class="pillar-desc">Extract Magnesium &amp; Lithium instead of dumping salt onto coastal seagrass.</div>
+        </div>
+      </div>
+      <button id="btn-start-game" class="primary-btn" type="button">Start Shift 1</button>
+    </div>
+  </div>
+
+  <!-- Active Gameplay HUD Overlay -->
+  <div id="ui-root" class="hidden">
+    <div>
+      <div id="hud-top">
+        <div class="hud-group">
+          <div class="hud-pill">
+            <div class="hud-stack">
+              <span class="hud-label" id="hud-shift-label">SHIFT 1</span>
+              <span class="hud-val" id="hud-shift-name">First Clean Gallon</span>
+            </div>
+          </div>
+
+          <div class="hud-pill">
+            <div class="hud-stack">
+              <span class="hud-label">City Water</span>
+              <span class="hud-val" id="hud-water-val">0 / 60 gal</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill fill-cyan" id="hud-water-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="hud-pill">
+            <div class="hud-stack">
+              <span class="hud-label">Seagrass Health</span>
+              <span class="hud-val" id="hud-seagrass-val">100%</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill fill-emerald" id="hud-seagrass-bar" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="hud-pill hidden" id="hud-minerals-pill">
+            <div class="hud-stack">
+              <span class="hud-label">Mg &amp; Li Mined</span>
+              <span class="hud-val" id="hud-minerals-val">0 / 40 kg</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill fill-amethyst" id="hud-minerals-bar" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-pill" id="hud-sky-pill">
+            <span id="hud-sky-icon" style="font-size: 18px;">☀️</span>
+            <div class="hud-stack">
+              <span class="hud-label" id="hud-sky-label">SUNNY · 09:00</span>
+              <span class="hud-val" id="hud-sun-val">100% Solar</span>
+            </div>
+          </div>
+
+          <button id="btn-guide" class="icon-btn" type="button" title="Engineering Field Guide">? Guide</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">🔊</button>
+        </div>
+      </div>
+
+      <!-- Compact Live Mentor Guidance Banner -->
+      <div id="tutorial-banner" class="hidden">
+        <div class="banner-avatar">
+          <img src="assets/sprites/mentor_maya.png" alt="Mentor Maya">
+        </div>
+        <div id="tutorial-text">Connect <strong>Solar Array</strong> to <strong>RO Membrane</strong>!</div>
+      </div>
+    </div>
+
+    <!-- Bottom Engineering Controls -->
+    <div id="hud-bottom">
+      <div class="dock-panel">
+        <button id="btn-tool-connect" class="icon-btn active" type="button">⚡ Route Pipe</button>
+        <button id="btn-tool-remove" class="icon-btn" type="button">✂ Disconnect</button>
+        <button id="btn-speed" class="icon-btn" type="button">1× Speed</button>
+        <button id="btn-reset-shift" class="icon-btn" type="button" title="Restart Shift">↺ Reset</button>
+      </div>
+
+      <div class="dock-panel hidden" id="panel-exchanger">
+        <div class="hud-stack">
+          <span class="hud-label">Pressure Recovery</span>
+          <span class="hud-val" id="hud-recovery-val">75% (−44% Power)</span>
+        </div>
+        <div class="slider-wrap">
+          <input id="slider-recovery" class="schematic-slider" type="range" min="30" max="95" value="75" step="1">
+        </div>
+      </div>
+
+      <div class="dock-panel hidden" id="panel-acid-wash">
+        <div class="hud-stack">
+          <span class="hud-label">Filter Scale</span>
+          <span class="hud-val" id="hud-fouling-val">0% Clean</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill fill-amber" id="hud-fouling-bar" style="width: 0%"></div>
+        </div>
+        <button id="btn-acid-wash" class="icon-btn" type="button">🧪 Acid Wash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mentor Maya Educational Popup Modal -->
+  <div id="mentor-modal-backdrop" class="modal-backdrop hidden">
+    <div class="mentor-modal">
+      <div class="mentor-header">
+        <div class="mentor-portrait">
+          <img src="assets/sprites/mentor_maya.png" alt="Mentor Maya">
+        </div>
+        <div class="mentor-title-wrap">
+          <span class="mentor-speaker">Mentor Maya · Senior Water Engineer</span>
+          <h2 class="mentor-heading" id="mentor-title">Welcome to the Plant!</h2>
+        </div>
+      </div>
+      <p class="mentor-body" id="mentor-body"></p>
+      <div class="real-world-box" id="mentor-fact-box">
+        <strong>Real-World Engineering</strong>
+        <span id="mentor-fact"></span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-mentor-ok" class="primary-btn" type="button" style="padding: 10px 26px; font-size: 15px;">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Guide Glossary Modal -->
+  <div id="guide-modal-backdrop" class="modal-backdrop hidden">
+    <div class="mentor-modal">
+      <div class="mentor-header">
+        <div class="mentor-title-wrap">
+          <span class="mentor-speaker">Plain-Language Reference</span>
+          <h2 class="mentor-heading">Coastal Engineering Field Guide</h2>
+        </div>
+      </div>
+      <div class="glossary-list" id="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-guide-close" class="primary-btn" type="button" style="padding: 10px 26px; font-size: 15px;">Back to Plant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shift Complete / Game Over Modal -->
+  <div id="summary-modal-backdrop" class="modal-backdrop hidden">
+    <div class="mentor-modal">
+      <div class="mentor-header">
+        <div class="mentor-portrait">
+          <img src="assets/sprites/mentor_maya.png" alt="Mentor Maya">
+        </div>
+        <div class="mentor-title-wrap">
+          <span class="mentor-speaker" id="summary-tag">SHIFT COMPLETE</span>
+          <h2 class="mentor-heading" id="summary-title">Zero-Harm Coastal Water!</h2>
+        </div>
+      </div>
+      <p class="mentor-body" id="summary-body"></p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="hud-label">Fresh Water</span>
+          <div class="hud-val" id="summary-water">0 gal</div>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Seagrass Health</span>
+          <div class="hud-val" id="summary-seagrass">100%</div>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Minerals Mined</span>
+          <div class="hud-val" id="summary-minerals">0 kg</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-summary-replay" class="icon-btn" type="button">↺ Replay Shift</button>
+        <button id="btn-summary-next" class="primary-btn" type="button" style="padding: 10px 26px; font-size: 15px;">Next Shift →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

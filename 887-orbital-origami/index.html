@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Orbital Origami — Space-Telescope &amp; Solar Sail Engineering</title>
+  <script type="importmap">
+  {"imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+  }}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Title Overlay -->
+    <div id="title-overlay" class="overlay-screen">
+      <div class="title-card">
+        <div class="title-eyebrow">AEROSPACE ORIGAMI ENGINEERING STUDIO</div>
+        <h1 class="title-heading">ORBITAL ORIGAMI</h1>
+        <p class="title-subtitle">
+          Fold a 6.5-meter gold space telescope mirror and a 100-meter solar sail using
+          <strong>Miura-Ori mathematics</strong> to fit inside a 5-meter rocket fairing,
+          then unfurl them in orbit with a single motor pull.
+        </p>
+        <div class="title-badges">
+          <span class="badge-pill">Kawasaki's Theorem</span>
+          <span class="badge-pill">X-Ray Stress Scan</span>
+          <span class="badge-pill">1-DOF Deployment</span>
+        </div>
+        <button id="btn-start" class="btn-primary btn-large" data-gate="loading" disabled>
+          Initializing Studio...
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Aerospace HUD -->
+    <header id="top-hud" class="hud-top hidden">
+      <div class="hud-brand-group">
+        <div class="mission-switcher" role="group" aria-label="Mission Selector">
+          <button id="btn-mission-telescope" class="mission-tab active" data-mission="telescope">
+            6.5m Mirror
+          </button>
+          <button id="btn-mission-sail" class="mission-tab" data-mission="sail">
+            100m Solar Sail
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-telemetry">
+        <div class="stat-chip" id="chip-kawasaki" title="Alternating angles around each interior vertex must equal 180°">
+          <span class="stat-label">KAWASAKI</span>
+          <span class="stat-value" id="hud-kawasaki-val">192.0°</span>
+        </div>
+        <div class="stat-chip" id="chip-diameter" title="Packed diameter vs 4.6m usable bay inside 5.0m rocket fairing">
+          <span class="stat-label">PACKED Ø</span>
+          <span class="stat-value" id="hud-diameter-val">6.50m / 4.60m</span>
+        </div>
+        <div class="stat-chip" id="chip-stress" title="Structural crease stress level">
+          <span class="stat-label">STRESS</span>
+          <span class="stat-value" id="hud-stress-val">LOW</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-xray" class="btn-icon-text" aria-pressed="false" title="Toggle X-Ray Stress Glow">
+          <span class="dot-indicator"></span>X-Ray
+        </button>
+        <button id="btn-guide" class="btn-icon-text" title="Open Engineering Guide">
+          Guide
+        </button>
+        <button id="btn-mute" class="btn-icon" aria-label="Toggle Audio" title="Toggle Audio">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Studio Engineering Console (Docked Right on Desktop, Bottom Sheet on Mobile) -->
+    <aside id="studio-panel" class="studio-panel hidden">
+      <div class="panel-header">
+        <div>
+          <div class="panel-kicker" id="panel-mission-kicker">MISSION 01 • HELIOS-65</div>
+          <h2 class="panel-title" id="panel-mission-title">Crease &amp; Fold Studio</h2>
+        </div>
+        <button id="btn-toggle-drawer" class="btn-drawer-toggle" aria-label="Toggle Controls">
+          Controls ▾
+        </button>
+      </div>
+
+      <div id="studio-panel-body" class="panel-body">
+        <!-- Fold Ratio Slider -->
+        <div class="control-group highlight-control">
+          <div class="control-row">
+            <label for="slider-fold">Fold Compression</label>
+            <span class="mono-readout" id="val-fold">25%</span>
+          </div>
+          <input type="range" id="slider-fold" min="0" max="100" step="1" value="25">
+          <div class="range-hints">
+            <span>Flat Deployed</span>
+            <span>Packed Tight</span>
+          </div>
+        </div>
+
+        <!-- Kawasaki Vertex Alignment -->
+        <div class="control-group" id="group-kawasaki">
+          <div class="control-row">
+            <label for="slider-kawasaki">Vertex Balance (Kawasaki)</label>
+            <span class="mono-readout" id="val-kawasaki">θ₁+θ₃ = 192°</span>
+          </div>
+          <input type="range" id="slider-kawasaki" min="-12" max="12" step="0.5" value="6">
+          <div class="control-caption" id="caption-kawasaki">
+            Set alternating angles to exactly 180° for stress-free flat folding.
+          </div>
+        </div>
+
+        <!-- Sector Angle Alpha -->
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slider-alpha">Miura Angle (α)</label>
+            <span class="mono-readout" id="val-alpha">68°</span>
+          </div>
+          <input type="range" id="slider-alpha" min="52" max="80" step="1" value="68">
+        </div>
+
+        <!-- Crease Grid Density -->
+        <div class="control-group">
+          <div class="control-row">
+            <label>Crease Grid Density</label>
+            <span class="mono-readout" id="val-grid">2×2</span>
+          </div>
+          <div class="grid-btn-row" role="group" aria-label="Crease Grid Density">
+            <button class="grid-btn active" data-cols="2" data-rows="2">2×2</button>
+            <button class="grid-btn" data-cols="4" data-rows="4">4×4</button>
+            <button class="grid-btn" data-cols="6" data-rows="4">6×4</button>
+            <button class="grid-btn" data-cols="6" data-rows="6">6×6</button>
+          </div>
+        </div>
+
+        <!-- Interactive 2D Crease Pattern Blueprint -->
+        <div class="control-group">
+          <div class="control-row">
+            <label>2D Crease Blueprint <span class="label-sub">(Tap lines to flip M/V)</span></label>
+            <button id="btn-fix-creases" class="btn-tiny">Reset M/V</button>
+          </div>
+          <div class="blueprint-wrap">
+            <svg id="crease-svg" viewBox="0 0 240 120" role="img" aria-label="Interactive Miura-Ori crease pattern"></svg>
+          </div>
+          <div class="blueprint-legend">
+            <span><i class="leg-m"></i>Mountain</span>
+            <span><i class="leg-v"></i>Valley</span>
+            <span><i class="leg-err"></i>Stress / Error</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Launch Check CTA (Always Pinned) -->
+      <div class="panel-footer">
+        <button id="btn-test-fairing" class="btn-primary btn-block">
+          Test in 5m Fairing →
+        </button>
+      </div>
+    </aside>
+
+    <!-- Fairing Test Overlay -->
+    <section id="fairing-panel" class="phase-card hidden">
+      <div class="phase-kicker">PAYLOAD ENVELOPE VERIFICATION</div>
+      <h2 class="phase-title" id="fairing-title">Lowering Into 5m Rocket Fairing...</h2>
+      <p class="phase-desc" id="fairing-desc">
+        Checking packed clearance inside the 4.60m usable bay diameter and 5.20m height envelope.
+      </p>
+      <div class="fairing-metrics">
+        <div class="metric-box">
+          <span class="metric-lbl">DIAMETER</span>
+          <span class="metric-val" id="fairing-diam">--</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">HEIGHT</span>
+          <span class="metric-val" id="fairing-height">--</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-lbl">INTEGRITY</span>
+          <span class="metric-val" id="fairing-stress">--</span>
+        </div>
+      </div>
+      <div id="fairing-actions" class="phase-actions hidden">
+        <button id="btn-back-studio" class="btn-primary">Adjust Fold in Studio</button>
+      </div>
+    </section>
+
+    <!-- Orbital Deployment Panel -->
+    <section id="orbit-panel" class="phase-card orbit-card hidden">
+      <div class="phase-kicker" id="orbit-kicker">LOW EARTH ORBIT • 1-DOF ACTUATOR READY</div>
+      <h2 class="phase-title" id="orbit-title">Orbital Deployment</h2>
+      <p class="phase-desc" id="orbit-desc">
+        Hold the <strong>Single Actuator Motor Pull</strong> button (or Spacebar) to unfurl all gold panels together in one smooth motion.
+      </p>
+
+      <div class="deploy-meter-wrap">
+        <div class="deploy-meter-header">
+          <span>Deployment Progress</span>
+          <span class="mono-readout" id="orbit-progress-val">0%</span>
+        </div>
+        <div class="deploy-bar-track">
+          <div class="deploy-bar-fill" id="orbit-progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="orbit-controls" class="orbit-controls">
+        <button id="btn-actuator-pull" class="btn-actuator">
+          ⚡ HOLD TO PULL ACTUATOR MOTOR
+        </button>
+      </div>
+
+      <div id="orbit-complete-actions" class="phase-actions hidden">
+        <div class="score-summary" id="orbit-score-summary"></div>
+        <div class="action-row">
+          <button id="btn-next-mission" class="btn-primary">Next: 100m Solar Sail →</button>
+          <button id="btn-orbit-studio" class="btn-secondary">Back to Studio</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Educational Pop-Up Dialogue / Onboarding Wizard -->
+    <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <span class="modal-tag" id="guide-tag">ENGINEERING CONCEPT</span>
+          <span class="modal-step" id="guide-step">1 / 4</span>
+        </div>
+        <h3 class="modal-title" id="guide-title">Welcome to Orbital Origami</h3>
+        <div class="modal-body" id="guide-body"></div>
+        <div class="modal-tip" id="guide-tip"></div>
+        <div class="modal-footer">
+          <button id="btn-guide-skip" class="btn-ghost">Skip Tutorial</button>
+          <button id="btn-guide-next" class="btn-primary">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle bottom-left camera hint -->
+    <div id="camera-hint" class="camera-hint hidden">
+      Drag to orbit • Scroll / Pinch to zoom
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Zero-Loss Lab — Superconductor Physics Simulator</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050d1c;
+      --panel-bg: rgba(8, 20, 42, 0.86);
+      --panel-solid: #0a1833;
+      --panel-border: rgba(56, 242, 255, 0.34);
+      --cyan: #38f2ff;
+      --cyan-soft: rgba(56, 242, 255, 0.16);
+      --cobalt: #2b7cff;
+      --cobalt-bright: #5ca0ff;
+      --amber: #ffbe4f;
+      --danger: #ff4d6d;
+      --success: #34f5a8;
+      --text-main: #eaf7ff;
+      --text-dim: #9ec2e0;
+      --font-ui: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport HUD overlay */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(56, 242, 255, 0.14);
+      backdrop-filter: blur(8px);
+    }
+
+    .pill-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .pill-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-value.amber { color: var(--amber); }
+    .pill-value.success { color: var(--success); }
+
+    .btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      background: linear-gradient(180deg, rgba(25, 58, 112, 0.92), rgba(10, 26, 56, 0.94));
+      border: 1px solid rgba(56, 242, 255, 0.48);
+      border-radius: 10px;
+      padding: 8px 14px;
+      min-height: 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 242, 255, 0.35);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #1b99d4, #1458b8);
+      border-color: var(--cyan);
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 0 18px rgba(56, 242, 255, 0.32);
+    }
+
+    .btn-success {
+      background: linear-gradient(180deg, #17a874, #0d6e4e);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #c93354, #871c36);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #d18c1f, #94580b);
+      border-color: var(--amber);
+      color: #ffffff;
+    }
+
+    .btn-badge {
+      background: var(--cyan);
+      color: #051124;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .btn-badge.pulse {
+      animation: badgePulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes badgePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 242, 255, 0.7); }
+      50% { box-shadow: 0 0 0 7px rgba(56, 242, 255, 0); }
+    }
+
+    /* Middle side panels (Checklist on right, Telemetry on left) */
+    #middle-row {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 10px 0;
+      min-height: 0;
+      position: relative;
+    }
+
+    .side-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.48);
+      width: 248px;
+      max-width: 32vw;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .meter-row {
+      margin-bottom: 8px;
+    }
+    .meter-row:last-child { margin-bottom: 0; }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+    .meter-name { color: var(--text-dim); font-weight: 700; }
+    .meter-val {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+    .meter-val.zero { color: var(--success); text-shadow: 0 0 10px rgba(52, 245, 168, 0.65); }
+    .meter-val.warn { color: var(--amber); }
+    .meter-val.crit { color: var(--danger); }
+
+    .meter-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .meter-marker {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 6px var(--cyan);
+    }
+
+    .phase-badge {
+      margin-top: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.05em;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(12, 26, 52, 0.8);
+      color: var(--text-dim);
+    }
+    .phase-badge.super {
+      background: rgba(20, 120, 96, 0.35);
+      border-color: var(--success);
+      color: var(--success);
+      box-shadow: 0 0 14px rgba(52, 245, 168, 0.28);
+    }
+    .phase-badge.warning {
+      background: rgba(160, 40, 60, 0.38);
+      border-color: var(--danger);
+      color: #ff99ac;
+    }
+
+    /* Checklist items */
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(6, 16, 36, 0.72);
+      border: 1px solid rgba(56, 242, 255, 0.18);
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .check-item.passed {
+      border-color: rgba(52, 245, 168, 0.6);
+      background: rgba(16, 70, 56, 0.36);
+    }
+
+    .check-item.failed-claim {
+      border-color: rgba(255, 190, 79, 0.65);
+      background: rgba(105, 68, 16, 0.35);
+    }
+
+    .check-box {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .check-item.passed .check-box {
+      border-color: var(--success);
+      background: var(--success);
+      color: #041b14;
+    }
+
+    .check-item.failed-claim .check-box {
+      border-color: var(--amber);
+      background: var(--amber);
+      color: #241400;
+    }
+
+    .check-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .check-title { font-weight: 700; color: var(--text-main); }
+    .check-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+    /* Bottom Control Deck */
+    #bottom-deck {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 180px;
+      min-width: 155px;
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .control-label-row strong {
+      color: var(--cyan);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(43, 124, 255, 0.35), rgba(56, 242, 255, 0.75));
+      outline: none;
+      border: 1px solid rgba(56, 242, 255, 0.4);
+      cursor: pointer;
+    }
+
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #eaf7ff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 12px rgba(56, 242, 255, 0.8);
+      cursor: pointer;
+    }
+
+    .coolant-toggle {
+      display: flex;
+      gap: 6px;
+    }
+
+    .coolant-btn {
+      flex: 1;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 8px;
+      min-height: 38px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 242, 255, 0.32);
+      background: rgba(8, 22, 48, 0.85);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .coolant-btn.active {
+      background: linear-gradient(180deg, rgba(28, 128, 200, 0.9), rgba(14, 68, 145, 0.95));
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 242, 255, 0.38);
+    }
+
+    /* Assistant Tutorial / Banner (anchored top-center, never overlapping side panels) */
+    #assistant-banner {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      width: min(520px, calc(100vw - 32px));
+      background: rgba(7, 22, 48, 0.94);
+      border: 1.5px solid var(--cyan);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.65), 0 0 20px rgba(56, 242, 255, 0.25);
+      pointer-events: auto;
+    }
+
+    #assistant-banner.visible {
+      display: flex;
+    }
+
+    .assistant-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 242, 255, 0.28), rgba(10, 24, 51, 0.95));
+      border: 1.5px solid var(--cyan);
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .assistant-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .assistant-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+    .assistant-text {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(8, 24, 54, 0.62), rgba(4, 10, 24, 0.88));
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      width: min(560px, 100%);
+      background: linear-gradient(160deg, rgba(10, 26, 56, 0.94), rgba(5, 14, 32, 0.96));
+      border: 1.5px solid rgba(56, 242, 255, 0.6);
+      border-radius: 18px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72), 0 0 40px rgba(56, 242, 255, 0.2);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(56, 242, 255, 0.12);
+      border: 1px solid rgba(56, 242, 255, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px 0;
+      font-size: clamp(32px, 6vw, 48px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(56, 242, 255, 0.55);
+    }
+
+    .title-sub {
+      margin: 0 auto 20px auto;
+      max-width: 440px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    .title-features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .title-feat {
+      background: rgba(5, 15, 34, 0.75);
+      border: 1px solid rgba(56, 242, 255, 0.22);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .title-feat strong {
+      display: block;
+      font-size: 12px;
+      color: var(--cyan);
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+    .title-feat span {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.3;
+    }
+
+    #btn-start {
+      font-size: 18px;
+      padding: 13px 32px;
+      min-height: 52px;
+      border-radius: 12px;
+      width: min(280px, 100%);
+    }
+
+    /* Modals (Concept Popup, Lab Database, Peer Review Journal, Glossary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(3, 9, 22, 0.76);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: min(640px, 100%);
+      max-height: min(86dvh, 660px);
+      background: linear-gradient(170deg, #0b1c3d, #061024);
+      border: 1.5px solid rgba(56, 242, 255, 0.55);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 32px rgba(56, 242, 255, 0.18);
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(56, 242, 255, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(56, 242, 255, 0.06);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--cyan);
+      letter-spacing: 0.04em;
+    }
+
+    .modal-content {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid rgba(56, 242, 255, 0.2);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Concept explanation layout */
+    .concept-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(56, 242, 255, 0.08);
+      border: 1px solid rgba(56, 242, 255, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .concept-hero img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .concept-plain {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .concept-realworld {
+      background: rgba(43, 124, 255, 0.14);
+      border-left: 3px solid var(--cobalt-bright);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+    .concept-realworld strong { color: var(--cyan); }
+
+    /* Database & Journal Cards */
+    .db-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .db-card {
+      background: rgba(7, 18, 40, 0.85);
+      border: 1px solid rgba(56, 242, 255, 0.26);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .db-card.active {
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(56, 242, 255, 0.24);
+    }
+
+    .db-card.verified {
+      border-color: rgba(52, 245, 168, 0.55);
+    }
+
+    .db-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .db-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .db-formula {
+      font-size: 12px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .db-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .db-chip {
+      background: rgba(56, 242, 255, 0.1);
+      border: 1px solid rgba(56, 242, 255, 0.24);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-weight: 700;
+    }
+    .db-chip.hyped {
+      background: rgba(255, 190, 79, 0.16);
+      border-color: rgba(255, 190, 79, 0.5);
+      color: var(--amber);
+    }
+    .db-chip.done {
+      background: rgba(52, 245, 168, 0.16);
+      border-color: rgba(52, 245, 168, 0.55);
+      color: var(--success);
+    }
+
+    .db-desc {
+      font-size: 13px;
+      line-height: 1.38;
+      color: var(--text-dim);
+      flex: 1;
+    }
+
+    #hud-root.hidden-on-title {
+      display: none;
+    }
+
+    /* Mobile / Narrow responsive layout */
+    @media (max-width: 860px) {
+      .side-card {
+        width: 204px;
+        padding: 8px 10px;
+      }
+      .title-features {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    /* Short landscape phone (e.g. 844x390) */
+    @media (max-height: 500px) {
+      .title-card {
+        padding: 14px 18px;
+        max-height: calc(100dvh - 20px);
+        overflow-y: auto;
+      }
+      .title-kicker {
+        margin-bottom: 6px;
+        padding: 2px 10px;
+        font-size: 11px;
+      }
+      .title-heading {
+        font-size: 28px;
+        margin-bottom: 6px;
+      }
+      .title-sub {
+        font-size: 12px;
+        margin-bottom: 10px;
+        line-height: 1.35;
+      }
+      .title-features {
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .title-feat {
+        padding: 6px 8px;
+      }
+      .title-feat strong { font-size: 11px; }
+      .title-feat span { font-size: 11px; }
+      #btn-start {
+        min-height: 44px;
+        padding: 8px 24px;
+        font-size: 16px;
+      }
+
+      #hud-root {
+        padding: 6px 10px;
+      }
+      #top-bar {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 3px 8px;
+        gap: 5px;
+      }
+      .pill-label { font-size: 10px; }
+      .pill-value { font-size: 13px; }
+      .btn {
+        font-size: 12px;
+        padding: 5px 10px;
+        min-height: 32px;
+      }
+      #middle-row {
+        margin: 4px 0;
+        align-items: center;
+      }
+      .side-card {
+        width: 196px;
+        padding: 6px 8px;
+      }
+      .card-title {
+        font-size: 11px;
+        margin-bottom: 4px;
+      }
+      .meter-row { margin-bottom: 4px; }
+      .meter-header { font-size: 11px; margin-bottom: 2px; }
+      .meter-val { font-size: 12px; }
+      .meter-track { height: 5px; }
+      .phase-badge {
+        margin-top: 4px;
+        padding: 3px 6px;
+        font-size: 10px;
+      }
+      .check-list { gap: 4px; margin-bottom: 6px; }
+      .check-item { padding: 4px 6px; font-size: 11px; }
+      .check-sub { display: none; }
+      .check-box { width: 15px; height: 15px; font-size: 10px; }
+
+      #bottom-deck {
+        padding: 5px 10px;
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .control-group {
+        flex: 1 1 110px;
+        min-width: 100px;
+        gap: 2px;
+      }
+      .control-label-row { font-size: 10px; }
+      .control-label-row strong { font-size: 11px; }
+      .coolant-btn {
+        min-height: 28px;
+        padding: 3px 6px;
+        font-size: 11px;
+      }
+      #assistant-banner {
+        top: 46px;
+        width: min(360px, calc(100vw - 425px));
+        padding: 5px 8px;
+        gap: 8px;
+      }
+      .assistant-avatar { width: 32px; height: 32px; }
+      .assistant-tag { font-size: 10px; }
+      .assistant-text { font-size: 11px; line-height: 1.25; }
+    }
+
+    /* Portrait phone (e.g. 390x844) */
+    @media (max-width: 640px) and (min-height: 501px) {
+      .title-features {
+        grid-template-columns: 1fr;
+      }
+      #hud-root {
+        padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px;
+      }
+      #top-bar {
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+      }
+      .pill-value { font-size: 14px; }
+      .btn {
+        font-size: 12px;
+        padding: 6px 10px;
+        min-height: 44px;
+      }
+      #middle-row {
+        flex-direction: row;
+        align-items: flex-start;
+        margin: 6px 0;
+      }
+      .side-card {
+        width: 48%;
+        max-width: none;
+        padding: 7px 8px;
+      }
+      .card-title { font-size: 11px; margin-bottom: 5px; }
+      .meter-val { font-size: 13px; }
+      .check-item { padding: 4px 6px; font-size: 11px; }
+      .check-sub { display: none; }
+      #bottom-deck {
+        padding: 8px 10px;
+        gap: 8px;
+      }
+      .control-group {
+        flex: 1 1 130px;
+        min-width: 120px;
+      }
+      #assistant-banner {
+        top: auto;
+        bottom: 148px;
+        padding: 8px 10px;
+      }
+      .assistant-avatar { width: 40px; height: 40px; }
+      .assistant-text { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live HUD Overlay -->
+  <div id="hud-root" class="hidden-on-title">
+    <!-- Top Bar -->
+    <div id="top-bar">
+      <div class="hud-cluster hud-interactive">
+        <div class="hud-pill">
+          <span class="pill-label">Sample</span>
+          <span class="pill-value" id="hud-sample-name">YBCO Ceramic</span>
+        </div>
+        <div class="hud-pill">
+          <span class="pill-label">Rig</span>
+          <span class="pill-value" id="hud-rig-name">Benchtop Cryo</span>
+        </div>
+        <div class="hud-pill">
+          <span class="pill-label">Research</span>
+          <span class="pill-value amber" id="hud-rp">0 RP</span>
+        </div>
+      </div>
+      <div class="hud-cluster hud-interactive">
+        <button class="btn" id="btn-database" title="Order new compounds from Lab Database">Database</button>
+        <button class="btn" id="btn-journal" title="Peer Review Journal &amp; Rig Upgrades">
+          Journal <span class="btn-badge" id="hud-journal-badge">0/2</span>
+        </button>
+        <button class="btn" id="btn-glossary" title="Plain-language Physics Glossary">Glossary</button>
+        <button class="btn" id="btn-mute" title="Toggle Sound">SFX On</button>
+      </div>
+    </div>
+
+    <!-- Middle Side Panels -->
+    <div id="middle-row">
+      <!-- Left: Live Telemetry -->
+      <div class="side-card hud-interactive" id="telemetry-panel">
+        <div class="card-title">
+          <span>Cryostat Telemetry</span>
+          <span id="hud-tc-target" style="color: var(--text-dim); font-size: 11px;">Tc: 92 K</span>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-header">
+            <span class="meter-name">Temperature</span>
+            <span class="meter-val" id="val-temp">295.0 K</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="bar-temp" style="width: 100%; background: linear-gradient(90deg, #38f2ff, #ff8f4f);"></div>
+            <div class="meter-marker" id="marker-tc" style="left: 31%;"></div>
+          </div>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-header">
+            <span class="meter-name">Magnetic Field</span>
+            <span class="meter-val" id="val-field">0.00 T</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="bar-field" style="width: 0%; background: linear-gradient(90deg, #2b7cff, #38f2ff);"></div>
+            <div class="meter-marker" id="marker-hc" style="left: 80%;"></div>
+          </div>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-header">
+            <span class="meter-name">Resistance</span>
+            <span class="meter-val" id="val-resist">48.0 Ω</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="bar-resist" style="width: 80%; background: linear-gradient(90deg, #34f5a8, #ffbe4f, #ff4d6d);"></div>
+          </div>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-header">
+            <span class="meter-name">Thermal Stability</span>
+            <span class="meter-val" id="val-stability">100%</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="bar-stability" style="width: 100%; background: linear-gradient(90deg, #ff4d6d, #ffbe4f, #34f5a8);"></div>
+          </div>
+        </div>
+
+        <div class="phase-badge" id="hud-phase-badge">NORMAL CONDUCTING STATE</div>
+      </div>
+
+      <!-- Right: Scientific Replication Checklist -->
+      <div class="side-card hud-interactive" id="checklist-panel">
+        <div class="card-title">
+          <span>Replication Checklist</span>
+          <span id="hud-check-count" style="color: var(--success);">0/3</span>
+        </div>
+
+        <div class="check-list">
+          <div class="check-item" id="chk-resist">
+            <div class="check-box" id="chk-resist-box"></div>
+            <div class="check-meta">
+              <div class="check-title">Zero Resistance (0.000 Ω)</div>
+              <div class="check-sub" id="chk-resist-sub">Cool below Tc to test resistance drop</div>
+            </div>
+          </div>
+          <div class="check-item" id="chk-meissner">
+            <div class="check-box" id="chk-meissner-box"></div>
+            <div class="check-meta">
+              <div class="check-title">Meissner Levitation</div>
+              <div class="check-sub" id="chk-meissner-sub">Apply ≥ 1.5 T field &amp; levitate carriage</div>
+            </div>
+          </div>
+          <div class="check-item" id="chk-stability">
+            <div class="check-box" id="chk-stability-box"></div>
+            <div class="check-meta">
+              <div class="check-title">Thermal Stability</div>
+              <div class="check-sub" id="chk-stability-sub">Hold steady phase ≥ 70% stability</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-success" id="btn-submit-claim" style="width: 100%;" disabled>
+          Verify &amp; Log Finding
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Interactive Controls -->
+    <div id="bottom-deck" class="hud-interactive">
+      <div class="control-group" style="flex: 0.9 1 150px;">
+        <div class="control-label-row">
+          <span>Coolant Supply</span>
+          <strong id="lbl-coolant-floor">Floor: 77 K</strong>
+        </div>
+        <div class="coolant-toggle">
+          <button class="coolant-btn active" id="btn-ln2">LN₂ (77 K)</button>
+          <button class="coolant-btn" id="btn-lhe">LHe (4 K)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Cryo Valve Flow</span>
+          <strong id="lbl-cool-rate">0%</strong>
+        </div>
+        <input type="range" class="lab-slider" id="slider-cool" min="0" max="100" value="0" step="1">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Magnetic Field</span>
+          <strong id="lbl-mag-field">0.0 T</strong>
+        </div>
+        <input type="range" class="lab-slider" id="slider-field" min="0" max="10" value="0" step="0.1">
+      </div>
+
+      <div class="hud-cluster">
+        <button class="btn btn-primary" id="btn-stabilize" title="Pulse thermal dampener to calm heat spikes">Stabilize</button>
+        <button class="btn" id="btn-reset-chamber" title="Warm chamber back to 295 K">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Automated Lab Assistant Banner (Onboarding & Hints) -->
+  <div id="assistant-banner">
+    <img src="assets/sprites/lab_assistant.png" alt="NOVA-7 Lab Assistant" class="assistant-avatar">
+    <div class="assistant-body">
+      <div class="assistant-tag" id="assistant-tag">NOVA-7 • TUTORIAL STEP 1/3</div>
+      <div class="assistant-text" id="assistant-text">Welcome, physicist! Drag the Cryo Nozzle over the chamber—or slide Cryo Valve Flow—to cool YBCO below 92 K.</div>
+    </div>
+    <button class="btn" id="btn-assistant-dismiss" style="min-height: 34px; padding: 4px 10px; font-size: 12px;">OK</button>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Cryogenic Condensed-Matter Simulator</div>
+      <h1 class="title-heading">ZERO-LOSS LAB</h1>
+      <p class="title-sub">
+        Cool candidate materials past their critical boundaries, levitate frictionless maglev carriages, and apply strict scientific replication to separate real breakthroughs from hype.
+      </p>
+      <div class="title-features">
+        <div class="title-feat">
+          <strong>Meissner Levitation</strong>
+          <span>Expel magnetic flux lines &amp; float carriages with zero resistance.</span>
+        </div>
+        <div class="title-feat">
+          <strong>Replication Rigor</strong>
+          <span>Verify real superconductors—and debunk hyped room-temp claims.</span>
+        </div>
+        <div class="title-feat">
+          <strong>Peer Review Rigs</strong>
+          <span>Publish journal findings to unlock MRI &amp; Fusion-grade magnets.</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-start" disabled>Initializing Lab...</button>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Modal -->
+  <div class="modal-backdrop" id="modal-concept">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="concept-title">Physics Concept</h2>
+        <button class="btn" id="btn-concept-close" style="min-height: 36px;">Close</button>
+      </div>
+      <div class="modal-content">
+        <div class="concept-hero">
+          <img src="assets/sprites/lab_assistant.png" alt="NOVA-7">
+          <p class="concept-plain" id="concept-plain"></p>
+        </div>
+        <div class="concept-realworld" id="concept-realworld"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="btn-concept-ok">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lab Database Modal -->
+  <div class="modal-backdrop" id="modal-database">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>Lab Compound Database</h2>
+        <button class="btn" id="btn-db-close" style="min-height: 36px;">Close</button>
+      </div>
+      <div class="modal-content">
+        <div style="font-size: 13px; color: var(--text-dim);">
+          Order new candidate compounds using <strong style="color: var(--amber);">Research Points (RP)</strong> earned from verified or debunked experiments.
+        </div>
+        <div class="db-grid" id="db-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Peer Review Journal Modal -->
+  <div class="modal-backdrop" id="modal-journal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>Peer Review Journal &amp; Testing Rigs</h2>
+        <button class="btn" id="btn-journal-close" style="min-height: 36px;">Close</button>
+      </div>
+      <div class="modal-content" id="journal-content"></div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div class="modal-backdrop" id="modal-glossary">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>Superconductor Lab Glossary</h2>
+        <button class="btn" id="btn-glossary-close" style="min-height: 36px;">Close</button>
+      </div>
+      <div class="modal-content" id="glossary-content"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

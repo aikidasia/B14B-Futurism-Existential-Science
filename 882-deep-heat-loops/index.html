@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Deep Heat Loops — Geothermal Climate Simulation</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #141821;
+      --panel-bg: rgba(20, 26, 38, 0.9);
+      --panel-border: rgba(245, 166, 66, 0.45);
+      --panel-soft: rgba(31, 41, 58, 0.85);
+      --amber: #f5a642;
+      --amber-bright: #ffd166;
+      --copper: #d97236;
+      --cyan: #56cfe1;
+      --green: #4ade80;
+      --danger: #ff5c5c;
+      --text-main: #f4f1ea;
+      --text-muted: #b7c2d6;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-body: 'VarelaRound', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-body);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic UI Overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(20, 26, 38, 0.55) 0%, rgba(12, 16, 24, 0.84) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(165deg, rgba(24, 32, 48, 0.94), rgba(32, 23, 21, 0.94));
+      border: 2px solid var(--amber);
+      border-radius: 18px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), 0 0 32px rgba(245, 166, 66, 0.22);
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--amber-bright);
+      background: rgba(245, 166, 66, 0.16);
+      border: 1px solid rgba(245, 166, 66, 0.45);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 6vw, 48px);
+      margin: 0 0 10px;
+      line-height: 1.08;
+      color: #fff8eb;
+      text-shadow: 0 3px 14px rgba(245, 166, 66, 0.45);
+    }
+
+    .title-card p {
+      margin: 0 0 20px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-size: 13px;
+      padding: 5px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f4e6d0;
+    }
+
+    .btn-primary {
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.05em;
+      color: #1a120a;
+      background: linear-gradient(180deg, var(--amber-bright), var(--amber));
+      border: 2px solid #ffe4a3;
+      border-radius: 12px;
+      padding: 13px 28px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 166, 66, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--text-main);
+      background: var(--panel-soft);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 9px 14px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--amber);
+      background: rgba(45, 58, 82, 0.95);
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .stat-card {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      min-width: 112px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .stat-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: #fff6e5;
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--copper), var(--amber-bright));
+      transition: width 0.25s ease;
+    }
+
+    .meter-fill.ok {
+      background: linear-gradient(90deg, #22c55e, #86efac);
+    }
+
+    .hud-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .milestone-pill {
+      background: var(--panel-bg);
+      border: 1.5px solid rgba(86, 207, 225, 0.5);
+      border-radius: 12px;
+      padding: 7px 12px;
+      max-width: 260px;
+      backdrop-filter: blur(6px);
+    }
+
+    .milestone-pill .stat-label {
+      color: var(--cyan);
+    }
+
+    .milestone-text {
+      font-size: 13px;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .icon-btn {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--text-main);
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 11px;
+      padding: 8px 12px;
+      min-width: 44px;
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--amber-bright);
+      background: rgba(38, 48, 68, 0.95);
+    }
+
+    /* Middle Contextual Banner (Tutorial & Alerts) */
+    #hud-banners {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin: 6px auto auto;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .tutorial-banner {
+      background: linear-gradient(135deg, rgba(24, 38, 56, 0.94), rgba(38, 28, 22, 0.94));
+      border: 2px solid var(--cyan);
+      border-radius: 14px;
+      padding: 10px 16px;
+      width: 100%;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tutorial-step-tag {
+      font-family: var(--font-display);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+
+    .tutorial-msg {
+      font-size: 14px;
+      line-height: 1.35;
+      color: #f8fafc;
+    }
+
+    .alert-banner {
+      background: linear-gradient(135deg, rgba(110, 22, 22, 0.95), rgba(62, 18, 24, 0.95));
+      border: 2px solid var(--danger);
+      border-radius: 14px;
+      padding: 9px 14px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 8px 22px rgba(255, 60, 60, 0.3);
+      animation: pulseBorder 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { border-color: #ff5c5c; }
+      50% { border-color: #ffd166; }
+    }
+
+    .alert-btn {
+      font-family: var(--font-display);
+      font-size: 13px;
+      background: #ffd166;
+      color: #1f1308;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      min-height: 40px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Bottom Action Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .pan-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tool-dock {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 8px;
+      margin: 0 auto;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .tool-btn {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 11px;
+      padding: 8px 14px;
+      min-height: 46px;
+      min-width: 86px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tool-btn span.sub {
+      font-family: var(--font-body);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .tool-btn.active {
+      background: linear-gradient(180deg, rgba(245, 166, 66, 0.32), rgba(217, 114, 54, 0.28));
+      border-color: var(--amber-bright);
+      color: #fff9eb;
+      box-shadow: 0 0 14px rgba(245, 166, 66, 0.3);
+    }
+
+    .tool-btn.active span.sub {
+      color: #ffe8ba;
+    }
+
+    /* Depth Slider Popover when Drill tool is active */
+    #depth-selector {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--amber);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 auto 6px;
+      width: fit-content;
+      max-width: 96%;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    #depth-selector label {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--amber-bright);
+      white-space: nowrap;
+    }
+
+    #depth-slider {
+      width: 140px;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    /* Educational Wizard & Modal Dialogues */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(10, 14, 22, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(170deg, #1b2434, #221c1d);
+      border: 2px solid var(--amber);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    .modal-card h2 {
+      font-family: var(--font-display);
+      font-size: 24px;
+      margin: 0 0 10px;
+      color: #fff6e5;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+    }
+
+    .realworld-box {
+      background: rgba(245, 166, 66, 0.12);
+      border-left: 3px solid var(--amber);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #fde6be;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Upgrades & Glossary List */
+    .upgrade-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .upgrade-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .upgrade-item.owned {
+      border-color: rgba(74, 222, 128, 0.5);
+      background: rgba(74, 222, 128, 0.08);
+    }
+
+    .upgrade-info h3 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      margin: 0 0 3px;
+      color: #fff5e1;
+    }
+
+    .upgrade-info p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    .glossary-term {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+
+    .glossary-term strong {
+      font-family: var(--font-display);
+      color: var(--amber-bright);
+      display: block;
+      margin-bottom: 3px;
+      font-size: 15px;
+    }
+
+    .glossary-term p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #dce4f2;
+    }
+
+    /* Mobile & Compact Viewport Refinements */
+    @media (max-width: 720px) {
+      #ui-layer {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      .stat-card {
+        min-width: 92px;
+        padding: 5px 9px;
+      }
+      .stat-value {
+        font-size: 15px;
+      }
+      .milestone-pill {
+        display: none;
+      }
+      .tool-btn {
+        min-width: 72px;
+        padding: 7px 10px;
+        font-size: 13px;
+      }
+      .pan-controls {
+        display: none;
+      }
+      .title-card {
+        padding: 20px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-badge">Climate &amp; Geology Simulation</div>
+      <h1>DEEP HEAT LOOPS</h1>
+      <p>
+        Beneath every city on Earth lies scalding hot granite 5–10 km down.
+        Map thermal gradients, drill clean closed-loop wells, and power a snowy winter city with 24/7 zero-carbon energy.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Thermal Mapping</span>
+        <span class="title-pill">Closed-Loop Drilling</span>
+        <span class="title-pill">Seismic &amp; Valve Safety</span>
+      </div>
+      <button id="btn-start-game" class="btn-primary" type="button">START MISSION</button>
+    </div>
+  </div>
+
+  <!-- Live HUD Overlay -->
+  <div id="ui-layer" class="hidden">
+    <div id="hud-top">
+      <div class="hud-stats interactive">
+        <div class="stat-card" title="City Winter Heating &amp; Electricity">
+          <div class="stat-label">Baseload Power</div>
+          <div class="stat-value"><span id="hud-supply">0</span> / <span id="hud-demand">45</span> MW</div>
+          <div class="meter-track"><div id="hud-supply-bar" class="meter-fill"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Credits</div>
+          <div class="stat-value" id="hud-credits">$240</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">CO₂ Saved</div>
+          <div class="stat-value" id="hud-carbon">0 t</div>
+        </div>
+      </div>
+
+      <div class="hud-right-controls interactive">
+        <div class="milestone-pill">
+          <div class="stat-label" id="hud-milestone-tag">Milestone 1 / 3</div>
+          <div class="milestone-text" id="hud-milestone-text">Supply 45 MW to heat Winter Town</div>
+        </div>
+        <button id="btn-glossary" class="icon-btn" type="button" title="Open Earth Science Field Guide">Guide</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">SFX On</button>
+      </div>
+    </div>
+
+    <div style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+      <div id="hud-banners" style="margin: 0 auto;">
+        <div id="alert-banner" class="alert-banner interactive hidden">
+          <div class="tutorial-msg" id="alert-msg">Pressure spike in Well #1!</div>
+          <button id="btn-alert-action" class="alert-btn" type="button">Vent Valve</button>
+        </div>
+
+        <div id="tutorial-banner" class="tutorial-banner interactive hidden">
+          <div>
+            <div class="tutorial-step-tag" id="tutorial-step-tag">Mission Guide</div>
+            <div class="tutorial-msg" id="tutorial-msg">Select SCAN and click a glowing surface site to map underground heat.</div>
+          </div>
+          <button id="btn-tutorial-skip" class="btn-secondary" type="button">Hide</button>
+        </div>
+      </div>
+
+      <div id="depth-selector" class="interactive hidden">
+        <label for="depth-slider">Target Depth: <span id="depth-readout">4.0 km</span></label>
+        <input id="depth-slider" type="range" min="2.0" max="4.5" step="0.5" value="4.0">
+        <span id="drill-cost-readout" style="font-family: var(--font-display); font-size: 13px; color: #ffe8ba;">$90</span>
+      </div>
+
+      <div id="hud-bottom">
+        <div class="pan-controls interactive">
+          <button id="btn-pan-left" class="icon-btn" type="button" aria-label="Pan Left">◀</button>
+          <button id="btn-pan-right" class="icon-btn" type="button" aria-label="Pan Right">▶</button>
+        </div>
+
+        <div class="tool-dock interactive">
+          <button class="tool-btn active" data-tool="scan" type="button">
+            <span>Scan</span>
+            <span class="sub">Map Heat ($20)</span>
+          </button>
+          <button class="tool-btn" data-tool="drill" type="button">
+            <span>Drill</span>
+            <span class="sub">Closed-Loop</span>
+          </button>
+          <button class="tool-btn" data-tool="valve" type="button">
+            <span>Valve</span>
+            <span class="sub">Safety / Move</span>
+          </button>
+          <button id="btn-upgrades" class="tool-btn" type="button">
+            <span>Upgrades</span>
+            <span class="sub">Bits &amp; Grid</span>
+          </button>
+        </div>
+
+        <div style="width: 94px;" class="pan-controls"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Educational Concept Wizard Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" id="concept-kicker">Earth Science Discovery</div>
+      <h2 id="concept-title">Thermal Gradient</h2>
+      <div class="modal-body" id="concept-body"></div>
+      <div class="realworld-box" id="concept-realworld"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="btn-primary" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upgrades Modal -->
+  <div id="upgrades-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Geothermal Engineering Lab</div>
+      <h2>Drill Alloys &amp; Grid Upgrades</h2>
+      <div class="upgrade-list" id="upgrade-list"></div>
+      <div class="modal-actions">
+        <button id="btn-upgrades-close" class="btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary / Field Guide Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">K–12 &amp; Family Reference</div>
+      <h2>Geothermal Field Guide</h2>
+      <div class="upgrade-list" id="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-glossary-close" class="btn-secondary" type="button">Back to Sim</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Milestone Complete Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align: center;">
+      <div class="modal-kicker">Regional Grid Complete</div>
+      <h2>100% Zero-Carbon Baseload!</h2>
+      <div class="modal-body" id="victory-summary">
+        You unlocked deep planetary heat loops to keep the entire winter region warm and powered 24/7 without fossil fuels.
+      </div>
+      <div class="modal-actions" style="justify-content: center;">
+        <button id="btn-victory-continue" class="btn-secondary" type="button">Keep Exploring</button>
+        <button id="btn-victory-restart" class="btn-primary" type="button">New Mission</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

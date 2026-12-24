@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Wave Cloak Architect</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070b1e;
+      --panel-bg: rgba(11, 18, 44, 0.86);
+      --panel-solid: #0d1636;
+      --panel-border: rgba(88, 165, 255, 0.28);
+      --text-main: #eef5ff;
+      --text-muted: #9eb5de;
+      --cyan: #38f2ff;
+      --emerald: #6effb8;
+      --amber: #ffbe3b;
+      --coral: #ff5a79;
+      --font-ui: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    #wave-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Overlay shell */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top))
+               max(14px, env(safe-area-inset-right))
+               max(12px, env(safe-area-inset-bottom))
+               max(14px, env(safe-area-inset-left));
+    }
+
+    /* Top HUD */
+    #hud-top {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #hud-stage-badge {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.03em;
+      color: var(--text-main);
+    }
+
+    #hud-wave-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      background: rgba(8, 16, 42, 0.7);
+      white-space: nowrap;
+    }
+
+    .hud-metrics {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .metric-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 96px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .no-upper {
+      text-transform: none;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .metric-value.good { color: var(--emerald); }
+    .metric-value.danger { color: var(--coral); }
+
+    .mini-bar {
+      width: 108px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      border-radius: 999px;
+      transition: width 80ms linear;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-main);
+      background: rgba(24, 38, 86, 0.85);
+      border: 1px solid rgba(110, 175, 255, 0.32);
+      border-radius: 9px;
+      padding: 7px 11px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(40, 66, 138, 0.92);
+      border-color: var(--cyan);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Bottom region */
+    .bottom-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #tutorial-banner {
+      pointer-events: auto;
+      max-width: 780px;
+      width: 100%;
+      background: rgba(10, 34, 58, 0.92);
+      border: 1px solid rgba(56, 242, 255, 0.55);
+      border-radius: 12px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .tut-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      flex-shrink: 0;
+    }
+
+    #tutorial-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: #e6faff;
+    }
+
+    #control-deck {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 860px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 10px 16px 10px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.52);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      flex: 1 1 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .control-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .control-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .control-readout {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid rgba(110, 175, 255, 0.35);
+      background: rgba(20, 34, 78, 0.9);
+      color: var(--text-main);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .step-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 58, 125, 0.95);
+    }
+
+    .slider-track-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      height: 32px;
+    }
+
+    .target-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 10px;
+      height: 22px;
+      border-radius: 4px;
+      background: rgba(110, 255, 184, 0.25);
+      border: 2px solid var(--emerald);
+      box-shadow: 0 0 10px rgba(110, 255, 184, 0.7);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(110, 155, 255, 0.24);
+      outline: none;
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+    }
+
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #07122b;
+      box-shadow: 0 0 12px rgba(56, 242, 255, 0.8);
+      cursor: pointer;
+    }
+
+    input[type='range']::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #07122b;
+      box-shadow: 0 0 12px rgba(56, 242, 255, 0.8);
+      cursor: pointer;
+    }
+
+    #control-tip {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Title Screen Overlay over Live Wave Field */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 50%, rgba(7, 11, 30, 0.35), rgba(4, 7, 20, 0.78));
+      z-index: 20;
+    }
+
+    .title-card {
+      width: 100%;
+      max-width: 540px;
+      background: rgba(10, 17, 44, 0.86);
+      border: 1px solid rgba(56, 242, 255, 0.42);
+      border-radius: 20px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 242, 255, 0.12);
+    }
+
+    .title-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.08;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: linear-gradient(135deg, #ffffff 10%, #7ceeff 60%, #6effb8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-tagline {
+      margin: 0 auto 20px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #c5d7f5;
+      max-width: 440px;
+    }
+
+    .btn-primary {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.03em;
+      color: #051126;
+      background: linear-gradient(135deg, #38f2ff, #6effb8);
+      border: none;
+      border-radius: 12px;
+      padding: 13px 28px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(56, 242, 255, 0.35);
+      transition: transform 100ms ease, filter 120ms ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .title-secondary-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+      background: rgba(24, 39, 88, 0.85);
+      border: 1px solid rgba(110, 175, 255, 0.36);
+      border-radius: 10px;
+      padding: 10px 16px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 58, 126, 0.92);
+    }
+
+    #title-progress-hint {
+      margin-top: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 20, 0.76);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 40;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--panel-solid);
+      border: 1px solid rgba(56, 242, 255, 0.4);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+
+    .modal-copy {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #d3e2fc;
+    }
+
+    .term-callout {
+      background: rgba(20, 38, 86, 0.72);
+      border-left: 3px solid var(--emerald);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .term-callout-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+      margin-bottom: 3px;
+    }
+
+    .term-callout-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .term-callout-def {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cfe4ff;
+      margin: 0;
+    }
+
+    .apply-callout {
+      background: rgba(56, 242, 255, 0.08);
+      border: 1px solid rgba(56, 242, 255, 0.28);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #e6faff;
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Stage Clear Insight Card */
+    .stars-display {
+      font-size: 36px;
+      letter-spacing: 6px;
+      color: var(--amber);
+      text-shadow: 0 0 16px rgba(255, 190, 59, 0.55);
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .clear-sub {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .clear-stats {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .insight-box {
+      background: linear-gradient(160deg, rgba(19, 36, 84, 0.9), rgba(11, 22, 54, 0.95));
+      border: 1px solid rgba(110, 255, 184, 0.45);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .insight-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--emerald);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .insight-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: #fff;
+    }
+
+    .insight-p {
+      margin: 0 0 8px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #d7e6ff;
+    }
+
+    .insight-p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Drawer Lists (Stages, Insights, Field Guide) */
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .drawer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-card {
+      width: 100%;
+      text-align: left;
+      background: rgba(18, 30, 68, 0.85);
+      border: 1px solid rgba(110, 175, 255, 0.28);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    .drawer-card.stage-item {
+      cursor: pointer;
+    }
+
+    .drawer-card.stage-item:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(28, 46, 102, 0.92);
+    }
+
+    .drawer-card.locked {
+      opacity: 0.56;
+      cursor: default;
+    }
+
+    .drawer-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .stage-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .stage-stars {
+      color: var(--amber);
+      font-size: 15px;
+      letter-spacing: 2px;
+    }
+
+    .drawer-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .drawer-card-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .drawer-card-copy {
+      margin: 4px 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #d6e4ff;
+    }
+
+    .drawer-card-copy.muted { color: var(--text-muted); }
+    .drawer-card-copy.accent { color: #b9ffe0; }
+    .pron { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); font-weight: 400; }
+    .badge-unlocked { font-family: var(--font-mono); font-size: 11px; color: var(--emerald); }
+    .badge-locked { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+    /* Responsive adjustments for phones & compact viewports */
+    @media (max-width: 760px) {
+      .ui-layer {
+        padding: max(8px, env(safe-area-inset-top))
+                 max(10px, env(safe-area-inset-right))
+                 max(10px, env(safe-area-inset-bottom))
+                 max(10px, env(safe-area-inset-left));
+      }
+      #hud-top {
+        padding: 7px 10px;
+        gap: 6px;
+      }
+      #hud-stage-badge { font-size: 14px; }
+      .metric-box { min-width: 74px; }
+      .metric-value { font-size: 14px; }
+      .mini-bar { width: 78px; }
+      .hud-btn { min-height: 40px; padding: 6px 10px; font-size: 13px; }
+      .step-btn { width: 44px; height: 44px; }
+      #control-deck { padding: 8px 12px; }
+      #tutorial-text { font-size: 13px; }
+    }
+
+    @media (max-height: 440px) {
+      #hud-top { padding: 5px 10px; }
+      #control-deck { padding: 6px 12px; gap: 4px; }
+      #control-tip { display: none; }
+      .step-btn { width: 38px; height: 38px; }
+      .title-card { padding: 16px 20px; }
+      .title-tagline { margin-bottom: 12px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="wave-canvas"></canvas>
+
+  <!-- Live Gameplay HUD & Control Deck -->
+  <div class="ui-layer">
+    <header id="hud-top" class="hidden">
+      <div class="hud-left">
+        <span id="hud-stage-badge">Stage 1: Microwave Stealth</span>
+        <span id="hud-wave-pill">Radar / Microwaves</span>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-box">
+          <span class="metric-label">Wavelength (λ)</span>
+          <span id="hud-wavelength-val" class="metric-value">24.0 mm</span>
+        </div>
+
+        <div class="metric-box">
+          <span class="metric-label">Re-emergence</span>
+          <span id="hud-stability-val" class="metric-value">25%</span>
+          <div class="mini-bar"><div id="hud-stability-bar" class="mini-bar-fill"></div></div>
+        </div>
+
+        <div class="metric-box">
+          <span class="metric-label">Cloak Lock</span>
+          <span id="hud-lock-val" class="metric-value">0%</span>
+          <div class="mini-bar"><div id="hud-lock-bar" class="mini-bar-fill"></div></div>
+        </div>
+
+        <div id="hud-integrity-wrap" class="metric-box hidden">
+          <span class="metric-label">Core Integrity</span>
+          <span id="hud-integrity-val" class="metric-value">100%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-hud-guide" class="hud-btn" type="button">Guide</button>
+        <button id="btn-hud-insights" class="hud-btn" type="button">Cards</button>
+        <button id="btn-hud-stages" class="hud-btn" type="button">Stages</button>
+        <button id="btn-mute" class="hud-btn" type="button" aria-pressed="false">Audio</button>
+      </div>
+    </header>
+
+    <div class="bottom-stack">
+      <div id="tutorial-banner" class="hidden" role="status">
+        <span class="tut-dot"></span>
+        <span id="tutorial-text"></span>
+      </div>
+
+      <section id="control-deck" class="hidden" aria-label="Metamaterial Cloak Controls">
+        <div class="controls-row">
+          <div class="control-group">
+            <div class="control-head">
+              <div>
+                <span class="control-title">Lattice Spacing <span class="no-upper">(a)</span></span>
+                <span id="hint-spacing" class="control-sub">Target ≈ 6.0 mm (λ÷4)</span>
+              </div>
+              <span id="readout-spacing" class="control-readout">10.4 mm</span>
+            </div>
+            <div class="slider-row">
+              <button id="btn-spacing-dec" class="step-btn" type="button" aria-label="Decrease lattice spacing">−</button>
+              <div class="slider-track-wrap">
+                <div id="marker-spacing" class="target-marker"></div>
+                <input id="slider-spacing" type="range" min="2" max="12" step="0.2" value="10.4" aria-label="Lattice Spacing">
+              </div>
+              <button id="btn-spacing-inc" class="step-btn" type="button" aria-label="Increase lattice spacing">+</button>
+            </div>
+          </div>
+
+          <div id="group-index" class="control-group hidden">
+            <div class="control-head">
+              <div>
+                <span class="control-title">Refractive Index <span class="no-upper">(n)</span></span>
+                <span class="control-sub">Negative bends waves outward</span>
+              </div>
+              <span id="readout-index" class="control-readout">-1.00</span>
+            </div>
+            <div class="slider-row">
+              <button id="btn-index-dec" class="step-btn" type="button" aria-label="Decrease refractive index">−</button>
+              <div class="slider-track-wrap">
+                <div id="marker-index" class="target-marker"></div>
+                <input id="slider-index" type="range" min="-2.2" max="0.6" step="0.05" value="-1.0" aria-label="Refractive Index">
+              </div>
+              <button id="btn-index-inc" class="step-btn" type="button" aria-label="Increase refractive index">+</button>
+            </div>
+          </div>
+        </div>
+        <div id="control-tip">Keys: ← → or drag slider to tune Lattice Spacing to λ ÷ 4</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Title Overlay (sits over live animated wave-flow canvas) -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Physics &amp; Futurism · Optics Wave Lab</div>
+      <h1 class="title-heading">Wave Cloak Architect</h1>
+      <p class="title-tagline">
+        Sculpt negative-index metamaterial cloaks from geometric hexagonal lattices.
+        Bend radar, sound, and earthquake waves smoothly around protected buildings!
+      </p>
+      <button id="btn-start-game" class="btn-primary" type="button">Start Campaign</button>
+      <div class="title-secondary-row">
+        <button id="btn-title-stages" class="btn-secondary" type="button">Select Stage</button>
+        <button id="btn-title-insights" class="btn-secondary" type="button">Insight Cards</button>
+      </div>
+      <div id="title-progress-hint">5 Guided Physics Stages · K–12 Interactive Optics Lab</div>
+    </div>
+  </div>
+
+  <!-- Educational Concept Pop-Up Dialogue -->
+  <div id="popup-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="popup-badge" class="modal-badge">NEW CONCEPT</div>
+      <h2 id="popup-title" class="modal-title">Concept Title</h2>
+      <p id="popup-summary" class="modal-copy"></p>
+      <div class="term-callout">
+        <div class="term-callout-label">Plain-Language Key Term</div>
+        <div id="popup-term" class="term-callout-name"></div>
+        <p id="popup-def" class="term-callout-def"></p>
+      </div>
+      <div id="popup-apply" class="apply-callout"></div>
+      <div class="modal-actions">
+        <button id="btn-popup-ok" class="btn-primary" type="button">Start Tuning</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage Clear + Educational Insight Card Modal -->
+  <div id="clear-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="clear-stars" class="stars-display">★★★</div>
+      <div id="clear-subtitle" class="clear-sub">Stage Complete</div>
+      <div id="clear-stats" class="clear-stats"></div>
+      <div class="insight-box">
+        <div class="insight-eyebrow">Educational Insight Card Unlocked</div>
+        <h3 id="clear-insight-title" class="insight-title"></h3>
+        <p id="clear-insight-body" class="insight-p"></p>
+        <p class="insight-p"><strong>How the physics works:</strong> <span id="clear-insight-fact"></span></p>
+        <p class="insight-p"><strong>Real-world connection:</strong> <span id="clear-insight-everyday"></span></p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-replay-stage" class="btn-secondary" type="button">Replay Stage</button>
+        <button id="btn-next-stage" class="btn-primary" type="button">Next Stage</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge" style="color: var(--coral);">CORE DESTABILIZED</div>
+      <h2 class="modal-title">Cloak Resonance Lost</h2>
+      <p id="gameover-text" class="modal-copy"></p>
+      <div class="modal-actions">
+        <button id="btn-gameover-stages" class="btn-secondary" type="button">Stages</button>
+        <button id="btn-gameover-retry" class="btn-primary" type="button">Retry Stage</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer Modal (Stages / Insight Cards / Field Guide Glossary) -->
+  <div id="drawer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="drawer-header">
+        <h2 id="drawer-title" class="modal-title" style="margin:0;">Field Guide</h2>
+        <button id="btn-drawer-close" class="btn-secondary" type="button">Close</button>
+      </div>
+      <div id="drawer-body" class="drawer-list"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Nature's Blueprint Lab</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bp-deep: #0b2447;
+      --bp-blue: #15437a;
+      --bp-mid: #1d5a9f;
+      --bp-cyan: #38bdf8;
+      --bp-emerald: #10b981;
+      --bp-emerald-bright: #34d399;
+      --bp-amber: #f59e0b;
+      --bp-danger: #ef4444;
+      --paper: #f4f8fc;
+      --paper-border: #cbd5e1;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-body: 'VarelaRound', system-ui, sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bp-deep);
+      font-family: var(--font-body);
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===== TITLE OVERLAY ===== */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 45%, rgba(11, 36, 71, 0.25), rgba(11, 36, 71, 0.72));
+    }
+
+    .title-card {
+      width: min(580px, 94vw);
+      background: linear-gradient(155deg, rgba(11, 36, 71, 0.96) 0%, rgba(21, 67, 122, 0.96) 62%, rgba(244, 248, 252, 0.97) 62.6%, rgba(235, 244, 252, 0.97) 100%);
+      border: 3px solid var(--bp-cyan);
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(6, 20, 44, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+      padding: 26px 24px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .title-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(11, 36, 71, 0.9);
+      color: #7dd3fc;
+      border: 1.5px solid var(--bp-cyan);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .title-heading {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      color: #ffffff;
+      text-shadow: 0 3px 12px rgba(11, 36, 71, 0.85), 0 1px 0 rgba(11, 36, 71, 0.95);
+    }
+
+    .title-sub {
+      margin: 0 auto 18px;
+      max-width: 460px;
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.45;
+      color: #ffffff;
+      background: rgba(11, 36, 71, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .title-steps {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .title-step-chip {
+      background: rgba(244, 248, 252, 0.95);
+      color: var(--bp-deep);
+      border: 1.5px solid #94a3b8;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--font-display);
+      box-shadow: 0 2px 6px rgba(11, 36, 71, 0.2);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      min-width: 170px;
+      padding: 12px 28px;
+      border-radius: 14px;
+      border: 2px solid #a7f3d0;
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 19px;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(5, 150, 105, 0.45), 0 2px 0 #047857;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.35);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(56, 189, 248, 0.6);
+      background: rgba(11, 36, 71, 0.88);
+      color: #e0f2fe;
+      font-family: var(--font-display);
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(21, 67, 122, 0.95);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* ===== TOP HUD BAR ===== */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .hud-left-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding-left: 44px; /* Clear host Play menu in top-left */
+    }
+
+    .mission-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 36, 71, 0.92);
+      border: 2px solid var(--bp-cyan);
+      border-radius: 12px;
+      padding: 6px 12px;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(6, 20, 44, 0.35);
+      min-width: 0;
+    }
+
+    .mission-step-tag {
+      background: var(--bp-cyan);
+      color: var(--bp-deep);
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .mission-title-text {
+      font-family: var(--font-display);
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 6px 12px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      background: rgba(11, 36, 71, 0.92);
+      color: #f0f9ff;
+      font-family: var(--font-display);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(6, 20, 44, 0.3);
+      white-space: nowrap;
+    }
+
+    .hud-btn:hover {
+      background: rgba(29, 90, 159, 0.95);
+    }
+
+    .hud-btn.patents-btn {
+      border-color: var(--bp-amber);
+      color: #fef3c7;
+    }
+
+    /* ===== TUTORIAL GUIDE BAR ===== */
+    #tutorial-bar {
+      margin: 6px auto 0;
+      max-width: min(760px, 96vw);
+      background: linear-gradient(90deg, rgba(11, 36, 71, 0.94), rgba(21, 67, 122, 0.94));
+      border: 2px solid #34d399;
+      border-radius: 12px;
+      padding: 7px 14px;
+      color: #ecfdf5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(6, 20, 44, 0.35);
+      font-size: 14px;
+      line-height: 1.3;
+    }
+
+    .tut-pill {
+      background: #10b981;
+      color: #052e16;
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ===== PHASE 1: MATCH STUDIO ===== */
+    #match-panel {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 10px 4px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .match-grid {
+      width: min(1040px, 98vw);
+      margin: auto 0;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .blueprint-pane {
+      background: rgba(15, 45, 86, 0.92);
+      border: 2px solid var(--bp-cyan);
+      border-radius: 16px;
+      padding: 14px;
+      color: #f0f9ff;
+      box-shadow: 0 12px 30px rgba(6, 20, 44, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tech-pane {
+      background: rgba(244, 248, 252, 0.96);
+      border: 2px solid var(--bp-blue);
+      border-radius: 16px;
+      padding: 16px;
+      color: var(--ink);
+      box-shadow: 0 12px 30px rgba(6, 20, 44, 0.32);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pane-eyebrow {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--bp-cyan);
+      margin: 0;
+    }
+
+    .tech-pane .pane-eyebrow {
+      color: var(--bp-mid);
+    }
+
+    .pane-title {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 2.4vw, 23px);
+      margin: 2px 0 0;
+      line-height: 1.2;
+    }
+
+    .bio-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .bio-card {
+      background: rgba(21, 67, 122, 0.82);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      border-radius: 13px;
+      padding: 10px;
+      color: #ffffff;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .bio-card:hover {
+      border-color: var(--bp-cyan);
+      background: rgba(29, 90, 159, 0.92);
+      transform: translateY(-2px);
+    }
+
+    .bio-card:active {
+      transform: scale(0.98);
+    }
+
+    .bio-card.wrong {
+      border-color: var(--bp-amber);
+      background: rgba(120, 53, 15, 0.55);
+    }
+
+    .bio-card.correct {
+      border-color: var(--bp-emerald-bright);
+      background: rgba(6, 95, 70, 0.78);
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.45);
+    }
+
+    .bio-card img {
+      width: 96px;
+      height: 76px;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 6px rgba(6, 20, 44, 0.45));
+    }
+
+    .bio-card-name {
+      font-family: var(--font-display);
+      font-size: 15px;
+      text-align: center;
+      color: #e0f2fe;
+    }
+
+    .bio-card-trait {
+      font-size: 12.5px;
+      line-height: 1.3;
+      color: #bae6fd;
+      text-align: center;
+    }
+
+    .bottleneck-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 100%);
+      border: 1.5px dashed #64748b;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 120px;
+    }
+
+    .bottleneck-visual img {
+      max-width: 100%;
+      max-height: 112px;
+      object-fit: contain;
+    }
+
+    .bottleneck-desc {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: #1e293b;
+    }
+
+    .bottleneck-goal {
+      background: #e0f2fe;
+      border-left: 4px solid var(--bp-mid);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+      color: #0c4a6e;
+      line-height: 1.35;
+    }
+
+    .match-feedback {
+      min-height: 44px;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      line-height: 1.35;
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      color: #334155;
+    }
+
+    .match-feedback.hint {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #78350f;
+    }
+
+    .match-feedback.success {
+      background: #d1fae5;
+      border-color: #10b981;
+      color: #064e3b;
+      font-weight: 700;
+    }
+
+    /* ===== PHASE 2: VIRTUAL TUNNEL HUD & CONTROLS ===== */
+    #tunnel-top-gauges {
+      margin: 6px auto 0;
+      width: min(860px, 96vw);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .gauge-card {
+      background: rgba(11, 36, 71, 0.9);
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      border-radius: 12px;
+      padding: 8px 12px;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(6, 20, 44, 0.35);
+    }
+
+    .gauge-card.in-target {
+      border-color: var(--bp-emerald-bright);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.35);
+    }
+
+    .gauge-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .gauge-label {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: #bae6fd;
+    }
+
+    .gauge-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: #ffffff;
+    }
+
+    .gauge-target {
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .gauge-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      transition: width 0.12s ease, background 0.2s ease;
+    }
+
+    .gauge-fill.warn {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    }
+
+    .gauge-fill.bad {
+      background: linear-gradient(90deg, #ef4444, #f97316);
+    }
+
+    #tunnel-controls {
+      margin: 0 auto;
+      width: min(920px, 98vw);
+      background: rgba(11, 36, 71, 0.93);
+      border: 2px solid var(--bp-cyan);
+      border-radius: 16px;
+      padding: 12px 16px;
+      color: #f0f9ff;
+      box-shadow: 0 -6px 26px rgba(6, 20, 44, 0.45);
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 14px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-display);
+      font-size: 14px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      color: #7dd3fc;
+      font-size: 14px;
+    }
+
+    input[type="range"].bp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.28);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].bp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    input[type="range"].bp-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    .tunnel-cta-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+    }
+
+    #btn-patent-test {
+      min-width: 168px;
+      min-height: 48px;
+      padding: 10px 18px;
+      font-size: 16px;
+    }
+
+    #btn-patent-test.ready-pulse {
+      animation: readyPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes readyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7), 0 6px 18px rgba(5, 150, 105, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0), 0 6px 22px rgba(5, 150, 105, 0.65); }
+    }
+
+    #tunnel-tip {
+      font-size: 12px;
+      color: #fde68a;
+      text-align: center;
+      min-height: 16px;
+    }
+
+    /* ===== MODALS & DRAWERS ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(7, 22, 46, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(520px, 95vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--paper);
+      border: 3px solid var(--bp-cyan);
+      border-radius: 20px;
+      padding: 22px;
+      color: var(--ink);
+      box-shadow: 0 24px 60px rgba(6, 20, 44, 0.6);
+    }
+
+    .modal-eyebrow {
+      display: inline-block;
+      background: var(--bp-blue);
+      color: #7dd3fc;
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(20px, 3vw, 26px);
+      color: var(--bp-deep);
+    }
+
+    .modal-body {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #1e293b;
+    }
+
+    .modal-callout {
+      background: #e0f2fe;
+      border-left: 4px solid var(--bp-mid);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #0c4a6e;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge-hero-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .badge-hero-img {
+      width: 124px;
+      height: 124px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 16px rgba(11, 36, 71, 0.35));
+    }
+
+    /* Patent Cabinet Grid */
+    .cabinet-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 12px 0 16px;
+    }
+
+    .cabinet-item {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .cabinet-item.earned {
+      border-color: var(--bp-emerald);
+      background: #ecfdf5;
+    }
+
+    .cabinet-item.locked {
+      opacity: 0.65;
+    }
+
+    .cabinet-item img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+    }
+
+    .cabinet-item.locked img {
+      filter: grayscale(1) brightness(0.75);
+    }
+
+    .cabinet-name {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--bp-deep);
+    }
+
+    .cabinet-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .cabinet-play-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: none;
+      background: var(--bp-mid);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .cabinet-play-btn:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Glossary List */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 10px 0 16px;
+    }
+
+    .glossary-item {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-left: 4px solid var(--bp-cyan);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-term {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--bp-deep);
+      margin-bottom: 4px;
+    }
+
+    .glossary-def {
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #334155;
+    }
+
+    /* ===== RESPONSIVE PORTRAIT & COMPACT LANDSCAPE ===== */
+    @media (max-width: 780px) {
+      .match-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .tech-pane {
+        order: -1;
+        padding: 12px;
+        gap: 8px;
+      }
+      .bottleneck-visual {
+        min-height: 76px;
+        padding: 8px;
+      }
+      .bottleneck-visual img {
+        max-height: 68px;
+      }
+      .blueprint-pane {
+        padding: 10px;
+      }
+      .bio-card img {
+        width: 68px;
+        height: 54px;
+      }
+      #tunnel-controls {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 10px 12px;
+      }
+      .hud-btn .btn-label {
+        display: none;
+      }
+      .mission-title-text {
+        font-size: 13px;
+        max-width: 140px;
+      }
+    }
+
+    #ui-root.modal-open > * {
+      display: none !important;
+    }
+
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: 5px 10px;
+      }
+      #hud-top {
+        gap: 6px;
+      }
+      .hud-btn {
+        min-height: 36px;
+        min-width: 36px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      .mission-badge-pill {
+        padding: 4px 10px;
+      }
+      #tutorial-bar {
+        padding: 4px 10px;
+        font-size: 12px;
+        margin-top: 3px;
+      }
+      #match-panel {
+        padding: 4px 2px;
+        overflow: hidden;
+      }
+      .match-grid {
+        gap: 8px;
+      }
+      .blueprint-pane, .tech-pane {
+        padding: 8px 10px;
+        gap: 5px;
+      }
+      .pane-eyebrow {
+        font-size: 10px;
+      }
+      .pane-title {
+        font-size: 15px;
+      }
+      .bio-cards-grid {
+        gap: 6px;
+      }
+      .bio-card {
+        flex-direction: row;
+        align-items: center;
+        padding: 6px 8px;
+        gap: 8px;
+      }
+      .bio-card img {
+        width: 44px;
+        height: 38px;
+        flex-shrink: 0;
+      }
+      .bio-card-name {
+        font-size: 13px;
+        text-align: left;
+      }
+      .bio-card-trait {
+        display: none;
+      }
+      .bottleneck-visual {
+        min-height: 52px;
+        padding: 4px;
+      }
+      .bottleneck-visual img {
+        max-height: 48px;
+      }
+      .bottleneck-desc {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      .bottleneck-goal {
+        padding: 5px 8px;
+        font-size: 11.5px;
+      }
+      .match-feedback {
+        min-height: 30px;
+        padding: 5px 8px;
+        font-size: 11.5px;
+      }
+      #tunnel-top-gauges {
+        margin-top: 3px;
+        gap: 6px;
+      }
+      .gauge-card {
+        padding: 5px 10px;
+      }
+      #tunnel-controls {
+        padding: 7px 12px;
+        gap: 10px;
+      }
+      .title-card {
+        padding: 14px 18px;
+      }
+      .title-sub {
+        margin-bottom: 10px;
+        padding: 7px 10px;
+      }
+      .title-steps {
+        margin-bottom: 12px;
+      }
+      .cabinet-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP HUD BAR (hidden on Title screen) -->
+    <header id="hud-top" class="hidden">
+      <div class="hud-left-group interactive">
+        <div class="mission-badge-pill">
+          <span id="hud-mission-tag" class="mission-step-tag">M1/4</span>
+          <span id="hud-mission-name" class="mission-title-text">Silent Bullet Train</span>
+        </div>
+      </div>
+      <div class="hud-right-group interactive">
+        <button id="btn-glossary" class="hud-btn" type="button" title="STEM Glossary">
+          <span>📖</span><span class="btn-label">Glossary</span>
+        </button>
+        <button id="btn-patents" class="hud-btn patents-btn" type="button" title="Patent Badge Cabinet">
+          <span>🏅</span><span id="hud-patents-count">0/4</span><span class="btn-label">Patents</span>
+        </button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Sound">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- INTERACTIVE TUTORIAL BANNER -->
+    <div id="tutorial-bar" class="hidden interactive">
+      <span id="tut-step-pill" class="tut-pill">STEP 1/3</span>
+      <span id="tut-step-text">Read the engineering problem on the right, then pick the matching animal or plant blueprint!</span>
+    </div>
+
+    <!-- PHASE 1: MATCH STUDIO -->
+    <section id="match-panel" class="hidden">
+      <div class="match-grid interactive">
+        <div class="blueprint-pane">
+          <div>
+            <p class="pane-eyebrow">NATURE'S R&amp;D BLUEPRINTS (3.8 BILLION YEARS)</p>
+            <h2 class="pane-title">Pick the Biological Inspiration</h2>
+          </div>
+          <div id="bio-cards-container" class="bio-cards-grid"></div>
+        </div>
+
+        <div class="tech-pane">
+          <div>
+            <p class="pane-eyebrow">CLEAN-TECH ENGINEERING BOTTLENECK</p>
+            <h2 id="match-bottleneck-title" class="pane-title">Tunnel Sonic Boom</h2>
+          </div>
+          <div class="bottleneck-visual">
+            <img id="match-tech-img" src="assets/sprites/tech_train.png" alt="Clean-tech prototype">
+          </div>
+          <p id="match-bottleneck-desc" class="bottleneck-desc"></p>
+          <div id="match-bottleneck-goal" class="bottleneck-goal"></div>
+          <div id="match-feedback" class="match-feedback">
+            Select a nature blueprint on the left to match this engineering challenge!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHASE 2: VIRTUAL TUNNEL TOP GAUGES -->
+    <div id="tunnel-top-gauges" class="hidden interactive">
+      <div id="gauge-1-card" class="gauge-card">
+        <div class="gauge-row">
+          <span id="gauge-1-label" class="gauge-label">Tunnel Noise</span>
+          <span id="gauge-1-val" class="gauge-value">92 dB</span>
+        </div>
+        <div class="gauge-track"><div id="gauge-1-fill" class="gauge-fill"></div></div>
+        <div id="gauge-1-target" class="gauge-target">Target: ≤ 65 dB</div>
+      </div>
+      <div id="gauge-2-card" class="gauge-card">
+        <div class="gauge-row">
+          <span id="gauge-2-label" class="gauge-label">Air Drag</span>
+          <span id="gauge-2-val" class="gauge-value">74%</span>
+        </div>
+        <div class="gauge-track"><div id="gauge-2-fill" class="gauge-fill"></div></div>
+        <div id="gauge-2-target" class="gauge-target">Target: ≤ 28%</div>
+      </div>
+    </div>
+
+    <!-- SPACER FOR LIVE PHASER SIMULATION STAGE -->
+    <div id="stage-spacer" style="flex: 1; pointer-events: none;"></div>
+
+    <!-- PHASE 2: VIRTUAL TUNNEL CONTROLS -->
+    <footer id="tunnel-controls" class="hidden interactive">
+      <div class="slider-group">
+        <div class="slider-header">
+          <label id="slider-1-label" for="slider-1">Nose Cone Length</label>
+          <span id="slider-1-val" class="slider-val">3.5 m</span>
+        </div>
+        <input id="slider-1" class="bp-slider" type="range" min="2" max="16" step="0.5" value="3.5">
+      </div>
+      <div class="slider-group">
+        <div class="slider-header">
+          <label id="slider-2-label" for="slider-2">Beak Taper Angle</label>
+          <span id="slider-2-val" class="slider-val">46°</span>
+        </div>
+        <input id="slider-2" class="bp-slider" type="range" min="10" max="55" step="1" value="46">
+      </div>
+      <div class="tunnel-cta-wrap">
+        <button id="btn-patent-test" class="btn-primary" type="button">Run Patent Test</button>
+        <div id="tunnel-tip">Tune sliders into the green zone!</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- TITLE SCREEN OVERLAY -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-pill">K–12 Biomimicry Invention Studio</div>
+      <h1 class="title-heading">Nature's Blueprint Lab</h1>
+      <p class="title-sub">
+        Translate 3.8 billion years of wildlife engineering into clean-tech inventions—match nature's blueprints and test live prototypes in virtual wind, water, thermal, and rain labs!
+      </p>
+      <div class="title-steps">
+        <span class="title-step-chip">1. Match Nature</span>
+        <span class="title-step-chip">2. Tune Prototype</span>
+        <span class="title-step-chip">3. Earn 4 Patents</span>
+      </div>
+      <button id="start-btn" class="btn-primary" type="button">Enter Invention Lab</button>
+    </div>
+  </div>
+
+  <!-- CONCEPT EXPLANATION POP-UP MODAL -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <span id="concept-eyebrow" class="modal-eyebrow">NEW SCIENCE CONCEPT</span>
+      <h2 id="concept-title" class="modal-title">What is Biomimicry?</h2>
+      <p id="concept-body" class="modal-body"></p>
+      <div id="concept-example" class="modal-callout"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="btn-primary" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PATENT AWARDED MODAL -->
+  <div id="patent-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="badge-hero-wrap">
+        <span class="modal-eyebrow">PATENT APPROVED!</span>
+        <img id="patent-modal-img" class="badge-hero-img" src="assets/sprites/badge_0.png" alt="Patent Badge">
+        <h2 id="patent-modal-title" class="modal-title">Silent Transit Patent</h2>
+      </div>
+      <p id="patent-modal-summary" class="modal-body"></p>
+      <div id="patent-modal-fact" class="modal-callout"></div>
+      <div class="modal-actions">
+        <button id="btn-patent-replay" class="btn-secondary" type="button">Tune Again</button>
+        <button id="btn-patent-next" class="btn-primary" type="button">Next Mission →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PATENT CABINET / MISSION SELECTOR MODAL -->
+  <div id="cabinet-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <span class="modal-eyebrow">INVENTOR PATENT CABINET</span>
+      <h2 class="modal-title">Your Clean-Tech Patents</h2>
+      <p class="modal-body" style="margin-bottom: 6px;">Complete each mission to earn its Patent Badge. Replay any unlocked mission anytime!</p>
+      <div id="cabinet-grid" class="cabinet-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-cabinet-close" class="btn-primary" type="button">Back to Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY MODAL -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <span class="modal-eyebrow">K–12 LAB GLOSSARY</span>
+      <h2 class="modal-title">Science &amp; Engineering Terms</h2>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-glossary-close" class="btn-primary" type="button">Close Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
