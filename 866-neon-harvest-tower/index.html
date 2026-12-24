@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Neon Harvest Tower</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #06141d;
+      --panel-bg: rgba(8, 22, 33, 0.88);
+      --panel-border: rgba(16, 185, 129, 0.42);
+      --magenta: #ff2e93;
+      --magenta-soft: rgba(255, 46, 147, 0.22);
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --text-main: #f0fdfa;
+      --text-muted: #99cbd4;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic HUD overlay */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Resource Bar */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .stat-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .stat-pill .lbl {
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-pill .val {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .stat-pill.water .val { color: var(--cyan); }
+    .stat-pill.power .val { color: var(--magenta); }
+    .stat-pill.power.warn { border-color: var(--amber); background: rgba(245, 158, 11, 0.18); }
+    .stat-pill.power.danger { border-color: var(--danger); background: rgba(239, 68, 68, 0.25); animation: pulseWarn 0.8s infinite alternate; }
+    .stat-pill.food .val { color: var(--emerald-bright); }
+    .stat-pill.sat .val { color: #fbbf24; }
+    .stat-pill.credits .val { color: #a7f3d0; }
+
+    @keyframes pulseWarn {
+      from { box-shadow: 0 0 0 rgba(239, 68, 68, 0.2); }
+      to { box-shadow: 0 0 14px rgba(239, 68, 68, 0.75); }
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .scenario-chip {
+      background: linear-gradient(135deg, rgba(255, 46, 147, 0.24), rgba(16, 185, 129, 0.22));
+      border: 1px solid rgba(255, 46, 147, 0.55);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 11px;
+      min-height: 36px;
+      min-width: 36px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Mid-top Banners (Tutorial & Grid Spike) — placed in open sky above sunlit field */
+    .banner-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      margin-top: 8px;
+      pointer-events: none;
+    }
+
+    .grid-spike-banner {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(45, 10, 22, 0.94);
+      border: 2px solid var(--danger);
+      border-radius: 12px;
+      padding: 7px 12px;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.5);
+      max-width: 580px;
+    }
+
+    .grid-spike-banner .spike-title {
+      font-weight: 700;
+      color: #fca5a5;
+      font-size: 13px;
+    }
+
+    .tutorial-banner {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(8, 28, 38, 0.93);
+      border: 1.5px solid var(--cyan);
+      border-radius: 12px;
+      padding: 7px 12px;
+      max-width: 540px;
+      width: fit-content;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .tutorial-step-badge {
+      background: var(--cyan);
+      color: #04131c;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .tutorial-text {
+      font-size: 13px;
+      line-height: 1.3;
+      color: var(--text-main);
+    }
+
+    /* Toast feedback — sits cleanly below banners on right */
+    .toast-area {
+      position: fixed;
+      top: 128px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 25;
+      max-width: 310px;
+    }
+
+    .toast-msg {
+      background: rgba(8, 26, 36, 0.94);
+      border-left: 4px solid var(--emerald);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--text-main);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      animation: fadeSlideIn 0.2s ease-out;
+    }
+
+    .toast-msg.warn { border-left-color: var(--amber); }
+    .toast-msg.magenta { border-left-color: var(--magenta); }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .inspector-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 9px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1 1 520px;
+      max-width: 820px;
+    }
+
+    .inspector-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .inspector-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .zone-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+    }
+
+    .zone-tag.indoor {
+      background: var(--magenta-soft);
+      color: #ff7bc0;
+      border: 1px solid rgba(255, 46, 147, 0.5);
+    }
+
+    .zone-tag.outdoor {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
+    .inspector-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .crop-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 6px 10px;
+      color: var(--text-main);
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+      text-align: left;
+    }
+
+    .crop-btn:hover {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--emerald-bright);
+    }
+
+    .crop-btn.ideal {
+      border-color: rgba(52, 211, 153, 0.6);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .crop-btn.mismatch {
+      border-color: rgba(245, 158, 11, 0.35);
+      opacity: 0.88;
+    }
+
+    .crop-btn img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+
+    .crop-btn .c-name {
+      font-size: 12px;
+      font-weight: 700;
+      display: block;
+    }
+
+    .crop-btn .c-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .action-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border: 1px solid #34d399;
+      color: #031510;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.15s;
+      white-space: nowrap;
+    }
+
+    .action-btn:hover { filter: brightness(1.1); }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+
+    .action-btn.magenta {
+      background: linear-gradient(135deg, #ff2e93, #db2777);
+      border-color: #f472b6;
+      color: #fff;
+    }
+
+    .action-btn.amber {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: #fcd34d;
+      color: #1c1002;
+    }
+
+    .action-btn.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: var(--text-main);
+    }
+
+    .action-btn.active-spec {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.24);
+      color: #cffafe;
+    }
+
+    .community-card {
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 46, 147, 0.4);
+      border-radius: 14px;
+      padding: 10px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 240px;
+    }
+
+    .community-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #f9a8d4;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(6, 20, 29, 0.45), rgba(4, 12, 18, 0.82));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      background: rgba(7, 21, 32, 0.9);
+      border: 2px solid rgba(52, 211, 153, 0.65);
+      box-shadow: 0 0 42px rgba(255, 46, 147, 0.3), 0 18px 48px rgba(0, 0, 0, 0.7);
+      border-radius: 20px;
+      padding: 28px 34px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      background: linear-gradient(90deg, #ff5cb3, #ffffff, #34d399);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: 0.02em;
+    }
+
+    .title-card p {
+      margin: 0 0 18px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbe8ee;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .pillar {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .pillar strong {
+      display: block;
+      color: var(--emerald-bright);
+      margin-bottom: 2px;
+      font-size: 12px;
+    }
+
+    .start-cta {
+      background: linear-gradient(135deg, #ff2e93, #10b981);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      padding: 13px 34px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 26px rgba(255, 46, 147, 0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .start-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 32px rgba(16, 185, 129, 0.55);
+    }
+
+    .start-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Educational Concept / Scenario Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 12, 18, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: #081a26;
+      border: 2px solid var(--cyan);
+      border-radius: 16px;
+      padding: 20px 24px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #04131c;
+      background: var(--cyan);
+      padding: 3px 10px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+
+    .modal-box h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: var(--text-main);
+    }
+
+    .modal-box p {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #d3eef2;
+    }
+
+    .real-world-box {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #a7f3d0;
+    }
+
+    .real-world-box strong {
+      color: #34d399;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      color: var(--emerald-bright);
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 13px;
+      color: #cde6eb;
+    }
+
+    /* Responsive tweaks for compact landscape phones (844x390) and editor pane (~820px) */
+    @media (max-height: 500px), (max-width: 860px) {
+      #hud-root { padding: 6px 8px; }
+      .stat-strip { padding: 4px 6px; gap: 4px; }
+      .stat-pill { padding: 2px 6px; font-size: 12px; }
+      .stat-pill .val { font-size: 13px; }
+      .scenario-chip { padding: 4px 8px; font-size: 12px; }
+      .icon-btn { padding: 4px 8px; min-height: 32px; font-size: 12px; }
+      .inspector-card { padding: 7px 10px; gap: 5px; }
+      .community-card { padding: 7px 10px; min-width: 195px; }
+      .crop-btn { padding: 4px 7px; }
+      .crop-btn img { width: 22px; height: 22px; }
+      .action-btn { padding: 6px 10px; font-size: 12px; }
+      .title-card { padding: 16px 20px; }
+      .title-pillars { gap: 6px; margin-bottom: 12px; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Urban Agritech Resource Sim</div>
+      <h1>NEON HARVEST TOWER</h1>
+      <p>Balance neon-magenta LED energy math against 95% water-saving aeroponics and sunlit grain fields to feed your futuristic city.</p>
+      <div class="title-pillars">
+        <div class="pillar">
+          <strong>95% Less Water</strong>
+          Grow crisp greens, herbs &amp; berries indoors in misting pods.
+        </div>
+        <div class="pillar">
+          <strong>Free Sunlight</strong>
+          Grow calorie-rich wheat &amp; rice in outdoor regenerative soil.
+        </div>
+        <div class="pillar">
+          <strong>Smart City Grid</strong>
+          Tune LEDs, handle Grid Spikes &amp; host school tours.
+        </div>
+      </div>
+      <button id="btn-start-game" class="start-cta" type="button">START GROWING</button>
+    </div>
+  </div>
+
+  <!-- Gameplay HUD Overlay -->
+  <div id="hud-root" class="hidden">
+    <div>
+      <div class="top-bar">
+        <div class="stat-strip hud-interactive" id="stat-strip">
+          <div class="stat-pill water" title="Percentage of water saved compared to conventional farming">
+            <span class="lbl">Water Saved</span>
+            <span class="val" id="hud-water">95%</span>
+          </div>
+          <div class="stat-pill power" id="pill-power" title="Current LED electricity load vs. City Grid Capacity">
+            <span class="lbl">LED Power</span>
+            <span class="val" id="hud-power">0 / 48 kW</span>
+          </div>
+          <div class="stat-pill food" title="Local urban calories delivered">
+            <span class="lbl">Food Security</span>
+            <span class="val" id="hud-food">0 / 120</span>
+          </div>
+          <div class="stat-pill sat" title="District community satisfaction">
+            <span class="lbl">Satisfaction</span>
+            <span class="val" id="hud-sat">50%</span>
+          </div>
+          <div class="stat-pill credits" title="Urban agritech budget">
+            <span class="lbl">Credits</span>
+            <span class="val" id="hud-credits">120</span>
+          </div>
+        </div>
+
+        <div class="top-actions hud-interactive">
+          <div class="scenario-chip" id="hud-scenario">Stage 1: Neighborhood Greens</div>
+          <button class="icon-btn" id="btn-speed" type="button" title="Toggle Simulation Speed">1x</button>
+          <button class="icon-btn" id="btn-glossary" type="button" title="Open K-12 Eco Glossary">Glossary</button>
+          <button class="icon-btn" id="btn-mute" type="button" title="Toggle Sound">SFX On</button>
+        </div>
+      </div>
+
+      <div class="banner-stack">
+        <div class="grid-spike-banner hidden" id="grid-spike-banner">
+          <span class="spike-title" id="spike-banner-text">GRID SPIKE! Capacity dropped — dim LEDs or reroute power!</span>
+          <button class="action-btn amber" id="btn-dim-all" type="button">Dim Tower LEDs</button>
+          <button class="action-btn secondary" id="btn-battery" type="button">Battery Boost (20c)</button>
+        </div>
+
+        <div class="tutorial-banner hidden" id="tutorial-banner">
+          <span class="tutorial-step-badge" id="tut-badge">Step 1/4</span>
+          <span class="tutorial-text" id="tut-text">Click Indoor Floor 1 and plant Crisp Lettuce to see 95% water-saving aeroponics in action!</span>
+          <button class="icon-btn" id="btn-skip-tut" type="button">Skip</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-dock">
+      <div class="inspector-card hud-interactive" id="inspector-card">
+        <div class="inspector-header">
+          <div class="inspector-title">
+            <span id="insp-name">Indoor Floor 1</span>
+            <span class="zone-tag indoor" id="insp-tag">Aeroponic Tower</span>
+          </div>
+          <div class="inspector-sub" id="insp-status">Ready to plant • Pump 100%</div>
+        </div>
+        <div class="action-row" id="insp-controls"></div>
+      </div>
+
+      <div class="community-card hud-interactive">
+        <div class="community-title">
+          <span>Community &amp; Rooftop</span>
+          <span id="rooftop-count">0/3 Modules</span>
+        </div>
+        <div class="action-row">
+          <button class="action-btn magenta" id="btn-school-visit" type="button">School Visit (+12% Sat)</button>
+          <button class="action-btn secondary" id="btn-rooftop" type="button">Rooftop Bay</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-area" id="toast-area"></div>
+
+  <!-- Educational Pop-up Wizard / Glossary / Scenario Modal -->
+  <div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="modal-box" id="modal-box">
+      <div class="modal-badge" id="modal-badge">Eco-Science Guide</div>
+      <h2 id="modal-title">Concept Title</h2>
+      <div id="modal-body"></div>
+      <div class="action-row" id="modal-actions" style="justify-content: flex-end;">
+        <button class="action-btn" id="modal-close-btn" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

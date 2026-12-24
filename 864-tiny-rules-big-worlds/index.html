@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="pillowfort:mobile-ready">
+    <title>Tiny Rules, Big Worlds</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <canvas id="sim-canvas" aria-label="Emergence simulation canvas"></canvas>
+
+    <!-- HUD & Interactive Overlays -->
+    <div id="ui-root" class="ui-root">
+      <!-- Top Bar (hidden on Title screen) -->
+      <header id="top-bar" class="top-bar hidden" aria-label="Simulation telemetry and quick actions">
+        <div class="telemetry-pill">
+          <span id="hud-scenario-name" class="telemetry-scenario">Starling Murmuration</span>
+          <span class="telemetry-divider" aria-hidden="true"></span>
+          <div class="harmony-group">
+            <span id="hud-metric-label" class="harmony-label">Flock Harmony</span>
+            <div class="harmony-track" aria-hidden="true">
+              <div id="hud-harmony-fill" class="harmony-fill" style="width: 55%"></div>
+            </div>
+            <span id="hud-harmony-pct" class="harmony-pct">55%</span>
+          </div>
+          <span id="hud-status-detail" class="telemetry-status">Forming Streams</span>
+        </div>
+
+        <div class="top-actions">
+          <button id="btn-guide" class="icon-btn" type="button" title="Open Concept Guide" aria-label="Open Concept Guide">
+            <span class="btn-icon">?</span>
+            <span class="btn-label">Guide</span>
+          </button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+            <span id="mute-icon" class="btn-icon">♪</span>
+            <span id="mute-label" class="btn-label">Sound On</span>
+          </button>
+          <button id="btn-toggle-panel" class="icon-btn" type="button" title="Toggle Controls Panel" aria-label="Toggle Controls Panel">
+            <span class="btn-icon">☰</span>
+            <span id="panel-toggle-label" class="btn-label">Controls</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Collapsible Floating Control Panel -->
+      <aside id="control-panel" class="control-panel hidden" aria-label="Local rule controls">
+        <div class="panel-header">
+          <div>
+            <div class="panel-eyebrow">EMERGENCE SANDBOX</div>
+            <h2 id="panel-title" class="panel-title">Starling Murmuration</h2>
+          </div>
+          <button id="btn-collapse-panel" class="close-chip" type="button" title="Hide controls" aria-label="Hide controls">
+            ✕
+          </button>
+        </div>
+
+        <!-- Scenario Switcher -->
+        <div class="scenario-tabs" role="tablist" aria-label="Choose emergence scenario">
+          <button class="scenario-tab active" data-scenario="murmuration" role="tab" aria-selected="true" type="button">
+            Flocking
+          </button>
+          <button class="scenario-tab" data-scenario="traffic" role="tab" aria-selected="false" type="button">
+            Traffic
+          </button>
+          <button class="scenario-tab" data-scenario="cells" role="tab" aria-selected="false" type="button">
+            Living Cells
+          </button>
+        </div>
+
+        <!-- 3 Local Rule Sliders -->
+        <div id="rules-container" class="rules-container"></div>
+
+        <!-- Scenario-specific Quick Actions (Traffic Brake / Cells Presets) -->
+        <div id="scenario-actions" class="scenario-actions hidden"></div>
+
+        <!-- Neighbor Links Toggle -->
+        <div id="links-row" class="toggle-row">
+          <div class="toggle-copy">
+            <span class="toggle-title">Show Neighbor Links</span>
+            <span class="toggle-sub">Reveal who is following whom</span>
+          </div>
+          <button id="btn-links" class="switch-btn" type="button" role="switch" aria-checked="false" aria-label="Show Neighbor Links">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+
+        <!-- Reset & Guide Row -->
+        <div class="panel-footer">
+          <button id="btn-reset" class="secondary-btn" type="button">Reset</button>
+          <button id="btn-panel-guide" class="secondary-btn accent-outline" type="button">
+            How It Works
+          </button>
+        </div>
+
+        <p id="interaction-hint" class="interaction-hint">
+          Click &amp; drag anywhere to gently guide the flock
+        </p>
+      </aside>
+
+      <!-- Interactive Tutorial Overlay (non-blocking, anchored bottom-left) -->
+      <section id="tutorial-card" class="tutorial-card hidden" role="dialog" aria-label="Interactive Tutorial">
+        <div class="tutorial-top">
+          <span id="tut-badge" class="badge-pill">Welcome · Step 1 of 3</span>
+          <button id="tut-skip" class="text-link" type="button">Skip Tour</button>
+        </div>
+        <h3 id="tut-title" class="tutorial-title">No Central Boss Needed!</h3>
+        <p id="tut-body" class="tutorial-body"></p>
+        <p id="tut-hint" class="tutorial-hint"></p>
+        <div class="tutorial-actions">
+          <button id="tut-try-btn" class="secondary-btn hidden" type="button">
+            Try 95% Alignment
+          </button>
+          <button id="tut-next" class="primary-btn" type="button">Next →</button>
+        </div>
+      </section>
+
+      <!-- Concept Guide / Wizard Modal -->
+      <div id="guide-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="guide-modal">
+          <div class="guide-header">
+            <div>
+              <span id="guide-badge" class="badge-pill">System 1 · Flocking</span>
+              <h2 id="guide-title" class="guide-title">Starling Murmuration</h2>
+            </div>
+            <button id="guide-close-x" class="close-chip" type="button" aria-label="Close guide">
+              ✕
+            </button>
+          </div>
+
+          <div class="guide-scroll">
+            <p id="guide-summary" class="guide-summary"></p>
+
+            <div class="guide-section">
+              <h4 class="guide-section-title">Key Ideas in Plain Language</h4>
+              <div id="guide-glossary" class="glossary-list"></div>
+            </div>
+
+            <div class="guide-section">
+              <h4 class="guide-section-title">Quick Experiments to Try</h4>
+              <ul id="guide-try-list" class="try-list"></ul>
+            </div>
+
+            <div class="real-world-box">
+              <div class="real-world-label">How It Connects to Real Life</div>
+              <p id="guide-real-world" class="real-world-text"></p>
+            </div>
+          </div>
+
+          <div class="guide-footer">
+            <button id="guide-close-btn" class="primary-btn" type="button">
+              Got It — Keep Exploring
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Title Overlay (over live animated murmuration) -->
+      <section id="title-overlay" class="title-overlay" aria-label="Title Screen">
+        <div class="title-card">
+          <div class="title-eyebrow">INTERACTIVE COMPLEXITY SANDBOX</div>
+          <h1 class="title-heading">TINY RULES,<br>BIG WORLDS</h1>
+          <p class="title-subtitle">
+            No central boss—just three simple local rules repeated by hundreds of agents. Sculpt
+            flocks, dissolve phantom traffic jams, and grow living cellular patterns.
+          </p>
+          <div class="title-chips" aria-hidden="true">
+            <span class="title-chip">Starling Murmuration</span>
+            <span class="title-chip">Highway Traffic</span>
+            <span class="title-chip">Living Cells</span>
+          </div>
+          <button id="btn-start" class="start-btn" type="button">Start Exploring</button>
+        </div>
+      </section>
+    </div>
+
+    <script src="dist/bundle.js"></script>
+  </body>
+</html>

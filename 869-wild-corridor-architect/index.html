@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Wild Corridor Architect</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-earth: #2d261e;
+      --panel-bg: rgba(247, 241, 227, 0.94);
+      --panel-dark: rgba(31, 46, 36, 0.92);
+      --border-warm: #c5b18c;
+      --border-green: #3c7d54;
+      --ink-dark: #223026;
+      --ink-muted: #4b5d50;
+      --accent-emerald: #2d8a56;
+      --accent-emerald-bright: #3db36f;
+      --accent-water: #258ea6;
+      --accent-gold: #d99326;
+      --accent-coral: #cc5a47;
+      --shadow-soft: 0 8px 24px rgba(18, 28, 21, 0.28);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #233025;
+      font-family: 'VarelaRound', system-ui, -apple-system, sans-serif;
+      color: var(--ink-dark);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Overlay */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(28, 48, 36, 0.42), rgba(20, 30, 22, 0.72));
+      backdrop-filter: blur(3px);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      width: min(540px, 94vw);
+      background: var(--panel-bg);
+      border: 3px solid var(--border-green);
+      border-radius: 22px;
+      padding: 26px 28px 24px;
+      box-shadow: 0 20px 50px rgba(10, 20, 14, 0.45);
+      text-align: center;
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      background: #e1f2e7;
+      color: #1f6b41;
+      border: 1.5px solid #96cfa9;
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(32px, 6vw, 48px);
+      line-height: 1.05;
+      color: #1c4a31;
+      margin: 0 0 10px;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin: 0 auto 18px;
+      max-width: 440px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .pillar-chip {
+      background: #fffcf5;
+      border: 1.5px solid #dfd2b8;
+      border-radius: 12px;
+      padding: 9px 8px;
+      font-size: 12.5px;
+      line-height: 1.25;
+      color: var(--ink-dark);
+    }
+
+    .pillar-chip strong {
+      display: block;
+      color: #1f6b41;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .btn-primary {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      background: linear-gradient(180deg, #3cb46e 0%, #267c4b 100%);
+      border: 2px solid #1b5d37;
+      border-radius: 14px;
+      padding: 13px 34px;
+      min-height: 50px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #185130, 0 10px 20px rgba(24, 81, 48, 0.3);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #185130;
+    }
+
+    .title-hint {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: #5b6d60;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-meters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--panel-dark);
+      color: #f3f7f1;
+      border: 2px solid rgba(154, 211, 172, 0.35);
+      border-radius: 14px;
+      padding: 7px 11px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .meter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 96px;
+    }
+
+    .meter-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      color: #dcebe0;
+      gap: 6px;
+    }
+
+    .meter-val {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 14px;
+      color: #ffffff;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .fill-bio { background: linear-gradient(90deg, #52c47c, #8ce68c); }
+    .fill-carbon { background: linear-gradient(90deg, #32a8c2, #6be2e8); }
+    .fill-res { background: linear-gradient(90deg, #e3a73b, #6de084); }
+
+    .eco-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(244, 198, 93, 0.18);
+      border: 1.5px solid rgba(244, 198, 93, 0.55);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 13px;
+      color: #ffe8a8;
+      white-space: nowrap;
+    }
+
+    .eco-pill strong {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      color: #ffd76a;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-hud {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f4f8f2;
+      background: var(--panel-dark);
+      border: 2px solid rgba(154, 211, 172, 0.4);
+      border-radius: 12px;
+      padding: 8px 12px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-hud:hover {
+      background: rgba(45, 72, 54, 0.96);
+    }
+
+    .btn-hud:active {
+      transform: scale(0.96);
+    }
+
+    .btn-guide-badge {
+      background: #e2a43b;
+      color: #1f2a22;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 1px 6px;
+    }
+
+    /* Tutorial / Objective Strip */
+    #objective-strip {
+      margin: 6px auto 0;
+      width: fit-content;
+      max-width: min(680px, 94vw);
+      background: rgba(251, 245, 232, 0.94);
+      border: 2px solid #c5a66e;
+      border-radius: 14px;
+      padding: 7px 14px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      line-height: 1.3;
+      color: #27362b;
+    }
+
+    .obj-step-tag {
+      flex-shrink: 0;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      background: #2d8a56;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 4px 9px;
+      letter-spacing: 0.3px;
+    }
+
+    /* Toast feedback */
+    #toast-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 128px;
+      transform: translateX(-50%);
+      z-index: 35;
+      background: rgba(28, 43, 33, 0.94);
+      color: #f4faf5;
+      border: 2px solid #75c792;
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 14px;
+      box-shadow: var(--shadow-soft);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    #toast-banner.warn {
+      border-color: #e69d4c;
+      color: #ffe9cc;
+    }
+
+    /* Bottom Tool Dock */
+    #bottom-dock-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #tool-info-pill {
+      background: rgba(27, 40, 31, 0.88);
+      color: #e9f5ec;
+      border: 1.5px solid rgba(145, 206, 165, 0.35);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    #tool-dock {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 6px 8px;
+      background: var(--panel-dark);
+      border: 2px solid rgba(154, 211, 172, 0.4);
+      border-radius: 16px;
+      box-shadow: var(--shadow-soft);
+      scrollbar-width: none;
+    }
+
+    #tool-dock::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tool-btn {
+      position: relative;
+      flex: 0 0 auto;
+      min-width: 82px;
+      min-height: 68px;
+      padding: 6px 7px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f3f7f1;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .tool-btn.active {
+      background: rgba(65, 179, 109, 0.32);
+      border-color: #7ee3a2;
+      box-shadow: 0 0 0 2px rgba(126, 227, 162, 0.28);
+      transform: translateY(-2px);
+    }
+
+    .tool-btn.tutorial-focus {
+      border-color: #ffd666;
+      animation: pulseGold 1.3s infinite ease-in-out;
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 214, 102, 0.65); }
+      50% { box-shadow: 0 0 0 6px rgba(255, 214, 102, 0); }
+    }
+
+    .tool-icon {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    }
+
+    .tool-name {
+      font-size: 11.5px;
+      line-height: 1.1;
+      text-align: center;
+      white-space: normal;
+      max-width: 78px;
+    }
+
+    .tool-cost {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 11px;
+      background: rgba(20, 32, 24, 0.85);
+      color: #ffd76a;
+      border-radius: 6px;
+      padding: 1px 5px;
+    }
+
+    .tool-btn.mono-warn .tool-cost {
+      color: #ffb199;
+    }
+
+    /* Modals (Concept Wizard, Field Guide, Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 25, 18, 0.68);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 3px solid var(--border-green);
+      border-radius: 20px;
+      padding: 22px 24px;
+      box-shadow: 0 22px 54px rgba(8, 16, 11, 0.5);
+      color: var(--ink-dark);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #1f6d42;
+      background: #dff3e6;
+      border: 1px solid #9bd1ae;
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(22px, 4.5vw, 30px);
+      color: #19452c;
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    .concept-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #fffdf7;
+      border: 1.5px solid #dfd3ba;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .concept-hero img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .concept-def {
+      font-size: 15px;
+      line-height: 1.45;
+      margin: 0;
+      color: #203125;
+    }
+
+    .concept-box {
+      background: #edf7f0;
+      border-left: 4px solid #2d8a56;
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .concept-box.realworld {
+      background: #f9f2e1;
+      border-left-color: #d99326;
+    }
+
+    .concept-box strong {
+      display: block;
+      font-size: 13px;
+      color: #1b4d31;
+      margin-bottom: 2px;
+    }
+
+    .concept-box.realworld strong {
+      color: #8f5c10;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: #224731;
+      background: #e4efe7;
+      border: 1.5px solid #96c4a6;
+      border-radius: 12px;
+      padding: 10px 16px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .guide-item {
+      background: #fffdf7;
+      border: 1.5px solid #dcd0b8;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .guide-item.locked {
+      opacity: 0.6;
+      background: #f0ece2;
+    }
+
+    .guide-item h4 {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      color: #1f5536;
+      margin: 0 0 4px;
+    }
+
+    .guide-item p {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+
+    .guide-item .guide-rw {
+      font-size: 12.5px;
+      color: #7d5314;
+    }
+
+    .victory-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .v-stat {
+      background: #fffdf7;
+      border: 1.5px solid #cfe3d5;
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .v-stat strong {
+      display: block;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 24px;
+      color: #1f7344;
+    }
+
+    .v-stat span {
+      font-size: 12px;
+      color: #4f6356;
+    }
+
+    /* Mobile / narrow viewport tuning */
+    @media (max-width: 760px) {
+      #ui-root {
+        padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      .hud-meters {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .meter-item {
+        min-width: 74px;
+      }
+      .meter-label-row {
+        font-size: 11px;
+      }
+      .meter-val {
+        font-size: 12.5px;
+      }
+      .eco-pill {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .eco-pill strong {
+        font-size: 15px;
+      }
+      #objective-strip {
+        font-size: 12.5px;
+        padding: 6px 10px;
+      }
+      .tool-btn {
+        min-width: 72px;
+        min-height: 60px;
+        padding: 5px 5px;
+      }
+      .tool-icon {
+        width: 26px;
+        height: 26px;
+      }
+      .tool-name {
+        font-size: 11px;
+      }
+      #tool-info-pill {
+        font-size: 12px;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 450px) {
+      .title-card {
+        padding: 16px 20px;
+      }
+      .title-pillars {
+        grid-template-columns: repeat(3, 1fr);
+        margin-bottom: 12px;
+      }
+      .title-sub {
+        margin-bottom: 10px;
+        font-size: 13.5px;
+      }
+      #objective-strip {
+        padding: 4px 10px;
+        font-size: 11.5px;
+      }
+      #tool-info-pill {
+        display: none;
+      }
+      .tool-btn {
+        min-height: 52px;
+        min-width: 68px;
+      }
+      .tool-icon {
+        width: 22px;
+        height: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-eyebrow">K–12 Ecology &amp; Rewilding Simulation</div>
+      <h1 class="title-heading">Wild Corridor Architect</h1>
+      <p class="title-sub">
+        Heal a parched, overgrazed valley into a vibrant emerald wetland. Slow storm runoff, plant native polycultures, bridge highways, and spark a living trophic cascade!
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-chip">
+          <strong>1. Slow the Water</strong>
+          Beaver dams &amp; stone sills hydrate parched earth.
+        </div>
+        <div class="pillar-chip">
+          <strong>2. Plant Diversity</strong>
+          Polycultures attract songbirds that spread seeds.
+        </div>
+        <div class="pillar-chip">
+          <strong>3. Link Corridors</strong>
+          Overpasses &amp; wolves restore natural balance.
+        </div>
+      </div>
+      <button id="btn-start" class="btn-primary" type="button">Start Restoration</button>
+      <div id="title-hint" class="title-hint">Click or tap tiles to build • Guided dry-riverbed tutorial included</div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-root" class="hidden">
+    <div>
+      <div id="top-hud">
+        <div class="hud-meters interactive" aria-label="Ecosystem Metrics">
+          <div class="meter-item">
+            <div class="meter-label-row">
+              <span>Biodiversity</span>
+              <span id="val-bio" class="meter-val">8%</span>
+            </div>
+            <div class="meter-track"><div id="bar-bio" class="meter-fill fill-bio"></div></div>
+          </div>
+          <div class="meter-item">
+            <div class="meter-label-row">
+              <span>Wetland Carbon</span>
+              <span id="val-carbon" class="meter-val">5%</span>
+            </div>
+            <div class="meter-track"><div id="bar-carbon" class="meter-fill fill-carbon"></div></div>
+          </div>
+          <div class="meter-item">
+            <div class="meter-label-row">
+              <span>Resilience</span>
+              <span id="val-res" class="meter-val">6%</span>
+            </div>
+            <div class="meter-track"><div id="bar-res" class="meter-fill fill-res"></div></div>
+          </div>
+          <div class="eco-pill" title="Eco-Points regenerate as your biome heals">
+            <span>Eco</span>
+            <strong id="val-eco">120</strong>
+          </div>
+        </div>
+
+        <div class="hud-actions interactive">
+          <button id="btn-guide" class="btn-hud" type="button" title="Open Field Guide (G)">
+            <span>Field Guide</span>
+            <span id="guide-count" class="btn-guide-badge">0/8</span>
+          </button>
+          <button id="btn-mute" class="btn-hud" type="button" title="Toggle Audio (M)">Sound</button>
+          <button id="btn-restart" class="btn-hud" type="button" title="Reset Valley">Reset</button>
+        </div>
+      </div>
+
+      <div id="objective-strip" class="interactive">
+        <span id="obj-step-tag" class="obj-step-tag">STEP 1/6</span>
+        <span id="obj-text">Place a Cascading Log &amp; Stone Sill on a glowing steep gully tile to slow runoff.</span>
+      </div>
+    </div>
+
+    <div id="bottom-dock-wrap">
+      <div id="tool-info-pill">Select a restoration tool below, then click a highlighted tile on the map.</div>
+      <div id="tool-dock" class="interactive" role="toolbar" aria-label="Restoration Tools"></div>
+    </div>
+  </div>
+
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Concept Explanation Pop-up Wizard -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div id="concept-tag" class="modal-tag">Ecology Concept Unlocked</div>
+          <h2 id="concept-title" class="modal-title">Natural Hydrology</h2>
+        </div>
+      </div>
+      <div class="concept-hero">
+        <img id="concept-img" src="assets/sprites/beaver_dam.png" alt="">
+        <p id="concept-def" class="concept-def"></p>
+      </div>
+      <div class="concept-box">
+        <strong>Why It Works in Nature</strong>
+        <span id="concept-why"></span>
+      </div>
+      <div class="concept-box realworld">
+        <strong>Real-World Restoration Connection</strong>
+        <span id="concept-rw"></span>
+      </div>
+      <div class="modal-footer">
+        <label style="font-size: 13px; color: #4a5d50; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input id="chk-auto-popups" type="checkbox" checked>
+          Show new concept pop-ups automatically
+        </label>
+        <button id="btn-concept-ok" class="btn-primary" style="font-size: 18px; padding: 10px 26px; min-height: 44px;" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Guide / Glossary Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-tag">K–12 Ecology Glossary</div>
+          <h2 id="guide-title" class="modal-title">Rewilding Field Guide</h2>
+        </div>
+        <button id="btn-guide-close" class="btn-secondary" type="button">Close</button>
+      </div>
+      <p style="margin: 0 0 10px; font-size: 13.5px; color: #4b5d50;">
+        Explore every ecological principle you have unlocked in this watershed. Plain-language terms for students and families!
+      </p>
+      <div id="guide-list" class="guide-list"></div>
+    </div>
+  </div>
+
+  <!-- Victory / Biome Restored Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card" style="text-align: center;">
+      <div class="modal-tag">Self-Sustaining Corridor Achieved!</div>
+      <h2 id="victory-title" class="modal-title">The Valley Blooms Again</h2>
+      <p style="font-size: 15px; line-height: 1.45; color: #364b3d; margin: 10px 0 6px;">
+        By slowing water with beaver dams and stone sills, planting diverse native polycultures, and reconnecting fragmented parks with wildlife overpasses and wolves, you sparked a thriving trophic cascade!
+      </p>
+      <div class="victory-stats">
+        <div class="v-stat"><strong id="v-bio">92%</strong><span>Biodiversity</span></div>
+        <div class="v-stat"><strong id="v-carbon">88%</strong><span>Wetland Carbon</span></div>
+        <div class="v-stat"><strong id="v-res">90%</strong><span>Biome Resilience</span></div>
+      </div>
+      <div class="modal-footer" style="justify-content: center;">
+        <button id="btn-victory-continue" class="btn-secondary" type="button">Keep Exploring Sandbox</button>
+        <button id="btn-victory-replay" class="btn-primary" style="font-size: 18px; padding: 10px 26px;" type="button">Restore New Valley</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Cryo Qubit Lab</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Diegetic HUD Overlay (pointer-events: none on container, auto on interactive cards) -->
+  <div id="ui-layer" class="hidden">
+    <!-- Top Telemetry Bar -->
+    <header class="hud-top">
+      <div class="hud-brand-mission">
+        <div class="level-pill-row">
+          <button id="btn-levels" class="chip-btn" type="button" title="Select Lab Mission">
+            <span id="hud-level-code" class="mono gold">LAB 01</span>
+            <span class="caret">▾</span>
+          </button>
+          <span id="hud-level-title" class="level-title">Superposition Basics</span>
+        </div>
+        <div id="hud-mission-sub" class="mission-sub">
+          Split Qubit q0 into a 50/50 quantum wave using a Hadamard (H) gate.
+        </div>
+      </div>
+
+      <!-- Cryogenic Temperature & Fidelity Gauges -->
+      <div class="hud-telemetry">
+        <div class="cryo-panel" id="cryo-panel">
+          <div class="cryo-header">
+            <span class="cryo-label">CRYO STAGE</span>
+            <span id="hud-temp" class="mono cryo-val">15.0 mK</span>
+          </div>
+          <div class="cryo-bar-track">
+            <div id="hud-temp-bar" class="cryo-bar-fill"></div>
+          </div>
+          <div class="cryo-sub" id="hud-temp-status">COHERENT</div>
+        </div>
+
+        <button id="btn-cryo-pulse" class="cryo-pulse-btn hidden" type="button">
+          <span class="pulse-icon">❄</span>
+          <span class="pulse-text">CRYO PULSE</span>
+        </button>
+
+        <div class="fidelity-panel">
+          <span class="cryo-label">ALIGNMENT</span>
+          <span id="hud-fidelity" class="mono fidelity-val">0%</span>
+        </div>
+
+        <div class="hud-icon-actions">
+          <button id="btn-glossary" class="icon-btn" type="button" title="Quantum Glossary">?</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">🔊</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Right-Side Live Quantum State Visualizer -->
+    <aside class="state-panel" id="state-panel">
+      <div class="panel-header">
+        <span class="panel-title">QUANTUM STATE</span>
+        <span id="target-summary" class="mono target-badge">TARGET: |00⟩ |10⟩</span>
+      </div>
+      <div class="state-legend">
+        <span><i class="dot dot-cyan"></i>Actual</span>
+        <span><i class="dot dot-gold"></i>Target</span>
+        <span><i class="dot dot-violet"></i>Phase −</span>
+      </div>
+      <div id="state-bars" class="state-bars"></div>
+    </aside>
+
+    <!-- Guided Tutorial / Contextual Hint Banner -->
+    <div id="guide-banner" class="guide-banner hidden">
+      <div class="guide-badge mono">GUIDE</div>
+      <div class="guide-content">
+        <div id="guide-title" class="guide-title">Step 1</div>
+        <div id="guide-body" class="guide-body">Instructions here.</div>
+      </div>
+    </div>
+
+    <!-- CNOT Placement Helper Banner -->
+    <div id="cnot-banner" class="cnot-banner hidden">
+      <span>CNOT Control set on <strong id="cnot-ctrl-label" class="mono">q0</strong> — tap a glowing target rail in the same column</span>
+      <button id="btn-cnot-cancel" class="mini-btn" type="button">Cancel</button>
+    </div>
+
+    <!-- Bottom Gate Palette & Controls -->
+    <footer class="hud-bottom">
+      <div class="gate-palette" id="gate-palette" role="toolbar" aria-label="Quantum Gates"></div>
+
+      <div class="circuit-actions">
+        <button id="btn-undo" class="action-btn" type="button" title="Rewind / Undo Last Move">
+          <span class="btn-glyph">↶</span><span>Rewind</span>
+        </button>
+        <button id="btn-reset" class="action-btn" type="button" title="Clear All Gates">
+          <span class="btn-glyph">↺</span><span>Reset</span>
+        </button>
+        <button id="btn-hint" class="action-btn action-gold" type="button" title="Show Next Gate Hint">
+          <span class="btn-glyph">✦</span><span>Hint</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Title Screen Overlay (Over Live Animated Chandelier Scene) -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="title-card">
+      <div class="title-eyebrow mono">15 mK DILUTION REFRIGERATOR SIMULATOR</div>
+      <h1 class="game-title">CRYO QUBIT LAB</h1>
+      <p class="title-desc">
+        Wire quantum interference gates inside a golden dilution fridge to amplify target states,
+        simulate molecules, and outsmart thermal decoherence.
+      </p>
+      <div class="title-highlights">
+        <div class="hl-pill"><span class="mono cyan">H</span> Superposition</div>
+        <div class="hl-pill"><span class="mono violet">Z / S</span> Phase Waves</div>
+        <div class="hl-pill"><span class="mono gold">⊕</span> Entanglement</div>
+        <div class="hl-pill"><span class="mono cyan">15 mK</span> Cryo Shield</div>
+      </div>
+      <div class="title-cta-row">
+        <button id="btn-start" class="primary-cta" type="button">ENTER THE LAB</button>
+      </div>
+      <div class="title-sub-note" id="title-control-note">
+        Click or tap circuit slots to wire quantum gates • Interactive tutorial included
+      </div>
+    </div>
+  </div>
+
+  <!-- Educational Concept Pop-up Modal -->
+  <div id="concept-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-top">
+        <span id="concept-badge" class="concept-badge mono">H</span>
+        <div>
+          <div id="concept-tag" class="modal-eyebrow mono">NEW QUANTUM CONCEPT</div>
+          <h2 id="concept-title" class="modal-title">Superposition</h2>
+        </div>
+      </div>
+      <p id="concept-summary" class="modal-text"></p>
+      <div class="modal-callout analogy">
+        <div class="callout-label mono">EVERYDAY ANALOGY</div>
+        <p id="concept-analogy"></p>
+      </div>
+      <div class="modal-callout realworld">
+        <div class="callout-label mono">REAL-WORLD SCIENCE</div>
+        <p id="concept-realworld"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="primary-cta small" type="button">GOT IT — WIRE CIRCUIT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Complete / Victory Modal -->
+  <div id="victory-modal" class="overlay-backdrop hidden">
+    <div class="modal-card victory-card">
+      <div class="modal-eyebrow mono cyan">QUANTUM RESONANCE LOCKED</div>
+      <h2 id="victory-title" class="modal-title">Mission Complete!</h2>
+      <p id="victory-message" class="modal-text"></p>
+      <div class="victory-stats">
+        <div class="v-stat">
+          <span class="v-label">FIDELITY</span>
+          <span id="victory-fidelity" class="v-val mono cyan">100%</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-label">CRYO TEMP</span>
+          <span id="victory-temp" class="v-val mono gold">15.0 mK</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-label">LAB SCORE</span>
+          <span id="victory-score" class="v-val mono">1,000</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-victory-replay" class="action-btn" type="button">Replay Lab</button>
+        <button id="btn-victory-next" class="primary-cta small" type="button">NEXT MISSION →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="overlay-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header-row">
+        <div>
+          <div class="modal-eyebrow mono gold">K–12 QUANTUM FIELD GUIDE</div>
+          <h2 class="modal-title">Quantum Lab Glossary</h2>
+        </div>
+        <button id="btn-glossary-close" class="icon-btn" type="button" aria-label="Close Glossary">✕</button>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Level Select Modal -->
+  <div id="levels-modal" class="overlay-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header-row">
+        <div>
+          <div class="modal-eyebrow mono gold">DILUTION FRIDGE MISSIONS</div>
+          <h2 class="modal-title">Select Experiment</h2>
+        </div>
+        <button id="btn-levels-close" class="icon-btn" type="button" aria-label="Close Level Select">✕</button>
+      </div>
+      <div id="levels-grid" class="levels-grid"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

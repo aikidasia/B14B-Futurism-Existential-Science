@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Cellular Harvest Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(11, 22, 34, 0.90);
+      --bg-panel-solid: #0c1926;
+      --bg-card: rgba(18, 35, 52, 0.92);
+      --border-cyan: rgba(56, 224, 240, 0.45);
+      --border-emerald: rgba(45, 226, 160, 0.55);
+      --cyan: #38e0f0;
+      --emerald: #2de2a0;
+      --amber: #f5b942;
+      --coral: #ff5c77;
+      --text-main: #ecf6ff;
+      --text-dim: #9ec0d8;
+      --font-ui: 'ChakraPetch', system-ui, sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0d1822;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Fullscreen non-blocking UI root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* clear host Play menu on phones */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hud-value.emerald { color: var(--emerald); }
+    .hud-value.cyan { color: var(--cyan); }
+    .hud-value.amber { color: var(--amber); }
+    .hud-value.coral { color: var(--coral); }
+
+    /* Price Parity Progress Bar */
+    .parity-pill {
+      min-width: 240px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      padding: 6px 12px;
+    }
+
+    .parity-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .parity-bar-track {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .parity-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #38e0f0, #2de2a0);
+      transition: width 0.35s ease;
+    }
+
+    .icon-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 12px;
+      min-height: 40px;
+      min-width: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(22, 48, 70, 0.95);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.danger {
+      border-color: var(--coral);
+      color: #ffd5dc;
+      background: rgba(88, 16, 30, 0.9);
+      animation: pulse-alert 1s infinite;
+    }
+
+    @keyframes pulse-alert {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 92, 119, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(255, 92, 119, 0); }
+    }
+
+    /* Middle Area: Left Tabs/Tutorial + Right Inspector Panel */
+    #hud-middle {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      min-height: 0;
+      padding: 6px 0 0 0;
+    }
+
+    /* Left/Bottom Column: Tutorial & Contamination Alert Banner */
+    #left-stack {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    #tutorial-banner {
+      background: linear-gradient(135deg, rgba(12, 32, 48, 0.95), rgba(14, 48, 56, 0.95));
+      border: 2px solid var(--emerald);
+      border-radius: 12px;
+      padding: 9px 13px;
+      max-width: 480px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .tut-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+    }
+
+    .tut-skip {
+      background: transparent;
+      border: 1px solid rgba(158, 192, 216, 0.35);
+      color: var(--text-dim);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .tut-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0 0 4px 0;
+    }
+
+    .tut-body {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #d7eef8;
+      margin: 0;
+    }
+
+    #alert-banner {
+      background: rgba(96, 16, 34, 0.94);
+      border: 2px solid var(--coral);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(255, 92, 119, 0.3);
+    }
+
+    #alert-banner strong {
+      color: #ffdce2;
+      font-size: 14px;
+      display: block;
+    }
+
+    #alert-banner span {
+      font-size: 12px;
+      color: #ffb8c5;
+    }
+
+    /* Right Side Tank Inspector Deck */
+    #inspector-panel {
+      width: 312px;
+      max-height: calc(100dvh - 100px);
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(56, 224, 240, 0.22);
+      padding-bottom: 8px;
+    }
+
+    .panel-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    /* Gauges */
+    .gauge-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .gauge-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .gauge-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .gauge-track {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.15s linear;
+    }
+
+    .fill-biomass { background: linear-gradient(90deg, #2de2a0, #79f7c9); }
+    .fill-broth { background: linear-gradient(90deg, #27b4f5, #38e0f0); }
+    .fill-oxygen { background: linear-gradient(90deg, #32d69f, #7ef5c6); }
+    .fill-sterility { background: linear-gradient(90deg, #62a8ff, #a3e4ff); }
+    .fill-warn { background: linear-gradient(90deg, #f59c2f, #ff5c77); }
+
+    /* Control Sections */
+    .ctrl-section {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ctrl-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-dim);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      flex: 1;
+      min-width: 84px;
+      min-height: 38px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 224, 240, 0.45);
+      background: rgba(18, 46, 68, 0.9);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: rgba(28, 72, 102, 0.95);
+      border-color: var(--cyan);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .action-btn.active {
+      background: rgba(22, 108, 86, 0.95);
+      border-color: var(--emerald);
+      color: #eafff6;
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg, #16a87d, #1cc6c9);
+      border-color: #7ef9df;
+      color: #06181c;
+      font-size: 14px;
+      min-height: 44px;
+    }
+
+    .action-btn.primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .action-btn.hepa {
+      background: linear-gradient(135deg, #1b5ea8, #289cd8);
+      border-color: #7de4ff;
+    }
+
+    .btn-cost {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #b7e9f8;
+      opacity: 0.9;
+    }
+
+    .action-btn.primary .btn-cost {
+      color: #072226;
+    }
+
+    /* Segmented Growth Factor Selector */
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .seg-btn {
+      min-height: 34px;
+      border-radius: 7px;
+      border: 1px solid rgba(158, 192, 216, 0.28);
+      background: rgba(14, 28, 42, 0.85);
+      color: var(--text-dim);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 4px;
+    }
+
+    .seg-btn.active {
+      background: rgba(30, 120, 145, 0.9);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    /* Tank Selector Tabs on Bottom-Left (for easy switching) */
+    #tank-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tank-tab {
+      background: var(--bg-panel);
+      border: 1px solid rgba(56, 224, 240, 0.35);
+      color: var(--text-dim);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 11px;
+      min-height: 38px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tank-tab.selected {
+      border-color: var(--emerald);
+      color: #ffffff;
+      background: rgba(16, 56, 62, 0.95);
+      box-shadow: 0 0 12px rgba(45, 226, 160, 0.28);
+    }
+
+    .tank-tab.locked {
+      border-style: dashed;
+      opacity: 0.85;
+    }
+
+    .tab-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    .tab-dot.ready { background: #ffe45e; box-shadow: 0 0 8px #ffe45e; }
+    .tab-dot.warn { background: var(--coral); }
+    .tab-dot.locked { background: #647b90; }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(10, 24, 38, 0.55) 0%, rgba(7, 16, 26, 0.86) 100%);
+      padding: 20px;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      background: linear-gradient(160deg, rgba(12, 28, 44, 0.94), rgba(10, 42, 52, 0.94));
+      border: 2px solid var(--cyan);
+      border-radius: 20px;
+      padding: 28px 30px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 224, 240, 0.16);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      background: rgba(45, 226, 160, 0.12);
+      border: 1px solid rgba(45, 226, 160, 0.35);
+      border-radius: 99px;
+      padding: 4px 14px;
+      margin-bottom: 12px;
+    }
+
+    .title-card h1 {
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 10px 0;
+      color: #ffffff;
+      text-shadow: 0 2px 16px rgba(56, 224, 240, 0.45);
+    }
+
+    .title-card p {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cce6f4;
+      margin: 0 0 20px 0;
+    }
+
+    .title-cta-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #2de2a0, #38e0f0);
+      color: #051820;
+      border: none;
+      border-radius: 12px;
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 700;
+      padding: 13px 32px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(45, 226, 160, 0.4);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .start-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .start-btn:active { transform: scale(0.97); }
+    .start-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .secondary-btn {
+      background: rgba(16, 36, 54, 0.9);
+      color: var(--text-main);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 20px;
+      min-height: 48px;
+      cursor: pointer;
+    }
+
+    /* Educational Concept Modal & Victory/Gameover Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 13, 22, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      max-width: 500px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, #0f2438, #0c1b29);
+      border: 2px solid var(--cyan);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--emerald);
+      margin-bottom: 6px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px 0;
+      font-size: 24px;
+      color: #ffffff;
+    }
+
+    .modal-section {
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-section.realworld {
+      border-left-color: var(--emerald);
+    }
+
+    .modal-section h4 {
+      margin: 0 0 4px 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+    }
+
+    .modal-section.realworld h4 {
+      color: var(--emerald);
+    }
+
+    .modal-section p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.48;
+      color: #e4f3fc;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* Lab Guide Glossary List */
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .guide-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(56, 224, 240, 0.22);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .guide-item h3 {
+      margin: 0 0 4px 0;
+      font-size: 15px;
+      color: var(--cyan);
+    }
+
+    .guide-item p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #d7ebf8;
+    }
+
+    /* Stats Grid on Victory/End */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(56, 224, 240, 0.22);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-box .hud-label { display: block; margin-bottom: 3px; }
+    .stat-box .hud-value { font-size: 18px; }
+
+    /* Responsive adjustments for editor pane (~820px) & phone landscape (844x390) */
+    @media (max-width: 900px) {
+      #inspector-panel {
+        width: 268px;
+        padding: 10px;
+        gap: 7px;
+      }
+      .parity-pill { min-width: 190px; }
+      .hud-value { font-size: 14px; }
+      #left-stack { max-width: 270px; }
+    }
+
+    @media (max-height: 460px) {
+      #ui-root { padding: 6px 10px; }
+      #hud-top { gap: 6px; }
+      .hud-pill { padding: 4px 8px; }
+      .hud-value { font-size: 13px; }
+      .icon-btn { min-height: 34px; padding: 4px 8px; font-size: 11px; }
+      #inspector-panel {
+        width: 248px;
+        max-height: calc(100dvh - 58px);
+        padding: 8px 10px;
+        gap: 5px;
+      }
+      .action-btn { min-height: 32px; padding: 4px 6px; font-size: 11px; }
+      #tutorial-banner {
+        padding: 5px 9px;
+        max-width: 340px;
+      }
+      .tut-badge { font-size: 10px; }
+      .tut-title { font-size: 12px; margin-bottom: 2px; }
+      .tut-body { font-size: 11px; line-height: 1.25; }
+      #tank-tabs { flex-wrap: nowrap; gap: 4px; }
+      .tank-tab { padding: 4px 7px; min-height: 28px; font-size: 10px; border-radius: 7px; }
+      .title-card { padding: 18px 22px; }
+      .title-card p { font-size: 13px; margin-bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="interactive">
+    <div class="title-card">
+      <div class="title-kicker">Cellular Agriculture Simulation</div>
+      <h1>Cellular Harvest Lab</h1>
+      <p>
+        Grow real muscle and fat cells inside sterile stainless-steel bioreactors—no whole animals needed.
+        Balance nutrient broth, algae oxygen perfusion, plant-based scaffolding, and HEPA contamination firewalls
+        to bring cultured meat from <strong>$120/kg</strong> down to <strong>$12/kg</strong> supermarket price parity!
+      </p>
+      <div class="title-cta-row">
+        <button id="btn-start" class="start-btn" disabled>Loading Lab...</button>
+        <button id="btn-continue" class="secondary-btn hidden">Continue Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD Root -->
+  <div id="ui-root" class="hidden">
+    <!-- Top Telemetry Bar -->
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="hud-pill interactive">
+          <div>
+            <div class="hud-label">Lab Funds</div>
+            <div id="hud-funds" class="hud-value emerald">$1,200</div>
+          </div>
+        </div>
+        <div class="hud-pill parity-pill interactive">
+          <div class="parity-header">
+            <span class="hud-label">Cost / kg</span>
+            <span id="hud-cost" class="hud-value cyan">$120.00</span>
+            <span class="hud-label">Goal $12</span>
+          </div>
+          <div class="parity-bar-track">
+            <div id="hud-parity-fill" class="parity-bar-fill"></div>
+          </div>
+        </div>
+        <div class="hud-pill interactive">
+          <div>
+            <div class="hud-label">Harvested</div>
+            <div id="hud-yield" class="hud-value">0.0 kg</div>
+          </div>
+        </div>
+        <div class="hud-pill interactive">
+          <div>
+            <div class="hud-label">Sterility</div>
+            <div id="hud-sterility" class="hud-value cyan">100%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-hepa-global" class="icon-btn interactive" title="Trigger HEPA Air Curtain (Space)">
+          HEPA Shield
+        </button>
+        <button id="btn-guide" class="icon-btn interactive" title="Science Glossary &amp; Lab Guide">
+          ? Guide
+        </button>
+        <button id="btn-mute" class="icon-btn interactive" title="Toggle Sound">
+          Sound: ON
+        </button>
+      </div>
+    </div>
+
+    <!-- Middle Layer: Left Tutorial/Alerts/Tabs & Right Tank Inspector -->
+    <div id="hud-middle">
+      <div id="left-stack">
+        <div id="alert-banner" class="interactive hidden">
+          <div>
+            <strong>Airborne Microbes Detected!</strong>
+            <span>Tap microbes or fire HEPA Air Curtain!</span>
+          </div>
+          <button id="btn-alert-hepa" class="action-btn hepa" style="flex:0 0 auto; min-width:86px;">Fire HEPA</button>
+        </div>
+
+        <div id="tutorial-banner" class="interactive hidden">
+          <div class="tut-header">
+            <span id="tut-step-label" class="tut-badge">Step 1 of 5</span>
+            <button id="btn-tut-skip" class="tut-skip">Skip</button>
+          </div>
+          <h3 id="tut-title" class="tut-title">Inspect Your Pilot Bioreactor</h3>
+          <p id="tut-body" class="tut-body">Tap Bioreactor #1 on the lab floor to inspect its nutrient and oxygen gauges.</p>
+        </div>
+
+        <div id="tank-tabs" class="interactive"></div>
+      </div>
+
+      <!-- Right Side Tank Control Deck -->
+      <div id="inspector-panel" class="interactive">
+        <div class="panel-head">
+          <div>
+            <h2 id="insp-name" class="panel-title">Bay 1 · 50L Pilot</h2>
+            <div id="insp-status" class="panel-sub">Growing Muscle Cells</div>
+          </div>
+          <span id="insp-yield-est" class="hud-value emerald" style="font-size:13px;">+4.0 kg</span>
+        </div>
+
+        <!-- Unlocked Tank Controls -->
+        <div id="insp-active-body" style="display:flex; flex-direction:column; gap:8px;">
+          <div class="gauge-list">
+            <div class="gauge-row">
+              <div class="gauge-meta"><span>Cell Biomass</span><span id="val-biomass">0%</span></div>
+              <div class="gauge-track"><div id="bar-biomass" class="gauge-fill fill-biomass" style="width:0%"></div></div>
+            </div>
+            <div class="gauge-row">
+              <div class="gauge-meta"><span>Nutrient Broth</span><span id="val-broth">65%</span></div>
+              <div class="gauge-track"><div id="bar-broth" class="gauge-fill fill-broth" style="width:65%"></div></div>
+            </div>
+            <div class="gauge-row">
+              <div class="gauge-meta"><span>Dissolved O₂</span><span id="val-oxygen">55%</span></div>
+              <div class="gauge-track"><div id="bar-oxygen" class="gauge-fill fill-oxygen" style="width:55%"></div></div>
+            </div>
+            <div class="gauge-row">
+              <div class="gauge-meta"><span>Tank Sterility</span><span id="val-sterility">100%</span></div>
+              <div class="gauge-track"><div id="bar-sterility" class="gauge-fill fill-sterility" style="width:100%"></div></div>
+            </div>
+          </div>
+
+          <button id="btn-harvest" class="action-btn primary hidden">
+            Harvest Cultured Meat
+            <span id="harvest-sub" class="btn-cost">+$650 · Drop Cost/kg</span>
+          </button>
+
+          <div class="ctrl-section">
+            <div class="ctrl-title">
+              <span>Nutrient Broth &amp; Growth Factors</span>
+              <span id="gf-rate-label" style="color:var(--cyan);">1.0×</span>
+            </div>
+            <div class="btn-row">
+              <button id="btn-refill-broth" class="action-btn">
+                Refill Broth
+                <span id="cost-broth" class="btn-cost">$120</span>
+              </button>
+              <button id="btn-auto-feed" class="action-btn">
+                Auto-Feed
+                <span id="cost-autofeed" class="btn-cost">$550</span>
+              </button>
+            </div>
+            <div class="seg-row">
+              <button id="gf-eco" class="seg-btn">Eco 0.6×</button>
+              <button id="gf-balanced" class="seg-btn active">Balanced</button>
+              <button id="gf-turbo" class="seg-btn">Turbo 1.5×</button>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="ctrl-title">
+              <span>Oxygen Perfusion</span>
+              <span id="o2-mode-label" style="color:var(--emerald);">Manual</span>
+            </div>
+            <div class="btn-row">
+              <button id="btn-sparger" class="action-btn">
+                Micro-Sparger
+                <span class="btn-cost">$95 (+42% O₂)</span>
+              </button>
+              <button id="btn-algae" class="action-btn">
+                Algae Co-Culture
+                <span id="cost-algae" class="btn-cost">$480</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="ctrl-title">
+              <span>Plant-Based Scaffolding</span>
+              <span id="scaf-label" style="color:var(--amber);">None (Soup)</span>
+            </div>
+            <div class="btn-row">
+              <button id="btn-scaf-soy" class="action-btn">
+                Soy Matrix
+                <span class="btn-cost">$150 (+35%)</span>
+              </button>
+              <button id="btn-scaf-cellulose" class="action-btn">
+                Cellulose Mesh
+                <span class="btn-cost">$300 (+75%)</span>
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-sterilize" class="action-btn hepa hidden">
+            Run Sterilization Cycle
+            <span class="btn-cost">$160 (Restore 100%)</span>
+          </button>
+        </div>
+
+        <!-- Locked Tank Unlock Card -->
+        <div id="insp-locked-body" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+          <p id="insp-locked-desc" style="margin:0; font-size:13px; line-height:1.45; color:#cce4f5;">
+            Scale up your facility with a larger stainless-steel bioreactor to slash production cost per kg through economies of scale!
+          </p>
+          <button id="btn-unlock-tank" class="action-btn primary">
+            Build Bioreactor
+            <span id="cost-unlock-tank" class="btn-cost">$1,600</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Science Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card">
+      <div id="concept-tag" class="modal-tag">Bioprocess Science Concept</div>
+      <h2 id="concept-title">What Are Growth Factors?</h2>
+      <div class="modal-section">
+        <h4>How It Works</h4>
+        <p id="concept-plain"></p>
+      </div>
+      <div class="modal-section realworld">
+        <h4>In Real-World Labs</h4>
+        <p id="concept-real"></p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="start-btn" style="font-size:15px; padding:10px 24px; min-height:42px;">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lab Guide Glossary Modal -->
+  <div id="guide-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card">
+      <div class="modal-tag">K–12 Cellular Agriculture Guide</div>
+      <h2>Lab Science Glossary</h2>
+      <div id="guide-list" class="guide-list"></div>
+      <div class="modal-actions">
+        <button id="btn-guide-close" class="start-btn" style="font-size:15px; padding:10px 24px; min-height:42px;">Close Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / End Modal -->
+  <div id="end-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div id="end-tag" class="modal-tag">Price Parity Achieved!</div>
+      <h2 id="end-title">Supermarket Price Parity!</h2>
+      <p id="end-desc" style="font-size:14px; line-height:1.5; color:#d7eef8; margin:0 0 10px 0;"></p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="hud-label">Final Cost / kg</span>
+          <span id="end-cost" class="hud-value emerald">$11.80</span>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Total Meat Grown</span>
+          <span id="end-yield" class="hud-value cyan">42.5 kg</span>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Batches Harvested</span>
+          <span id="end-batches" class="hud-value">8</span>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Microbes Blocked</span>
+          <span id="end-microbes" class="hud-value amber">6</span>
+        </div>
+      </div>
+      <div class="title-cta-row" style="margin-top:14px;">
+        <button id="btn-end-continue" class="secondary-btn">Keep Scaling</button>
+        <button id="btn-end-restart" class="start-btn" style="font-size:15px; padding:11px 24px;">New Lab Run</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
